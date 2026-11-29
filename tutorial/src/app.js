@@ -72,7 +72,7 @@ function partCard(id, open = false) {
 function renderParts(openId) {
   view.innerHTML = `<div class="wrap page">
     <h1>Meet the parts</h1>
-    <p class="lede">Every part, explained: what it does, why the rover needs it, and how it works. Tap a part to read more.</p>
+    <p class="lede">Say hello to everything in your kit. Tap a part and I'll tell you what it does, why the rover needs it and how it works.</p>
     <div class="parts-grid">${Object.keys(PARTS).map(id => partCard(id, id === openId)).join("")}</div>
     <h2 class="mt">Words to know</h2>
     <dl class="glossary">${Object.entries(WORDS).map(([w, d]) => `<div><dt>${esc(w)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl></div>`;
@@ -159,15 +159,15 @@ function stepParts(p) {
   const shop = p.shop ? `<h3>Shopping list for this project</h3><p class="small">${esc(p.shop.note)}</p>${shopTable(p.shop.items)}` : "";
   if (!p.parts.length) return `<p>No new parts for this one.</p>`;
   if (shop) return `${shop}<h3>Meet the new parts</h3><div class="parts-grid">${p.parts.map(id => partCard(id)).join("")}</div>`;
-  return `<p>Collect these before you start. Tap any part to learn what it does and why we need it.</p>
+  return `<p>Find these in your kit and lay them out. Not sure what one of them is for? Tap it and I'll tell you.</p>
     <div class="parts-grid">${p.parts.map(id => partCard(id)).join("")}</div>`;
 }
 function stepWire(p) {
-  let h = `<p class="callout warn">${ICON.warn}<span><strong>Unplug the USB cable and switch the battery OFF</strong> before you connect anything.</span></p>`;
+  let h = `<p class="callout warn">${ICON.warn}<span><strong>Power off first!</strong> Pull out the USB cable and switch the battery off before you touch a wire.</span></p>`;
   if (!p.wiring || !p.wiring.length) return h + `<p class="big-note">${esc(p.noWiring || "No wiring for this one.")}</p>`;
   if (p.wireNote) h += `<p class="callout tip">${ICON.bulb}<span>${esc(p.wireNote)}</span></p>`;
   h += p.wiring.map(wiringGroup).join("");
-  return h + `<p class="small">The wire colours are only a suggestion, so you can tell the wires apart. Red for 5V and black for GND are worth keeping, though.</p>`;
+  return h + `<p class="small">The colours are only a suggestion, to help you tell the wires apart. Do keep red for 5V and black for GND, though. Everyone does, and it saves mistakes.</p>`;
 }
 function stepCode(p) {
   const code = (CODE[p.folder] || "").replace(/\n+$/, "");
@@ -178,7 +178,7 @@ function stepCode(p) {
       <li>Wait for <em>"Done uploading"</em>. Then open <strong>Tools → Serial Monitor</strong>. In its bottom-right corner, choose <strong>115200 baud</strong> from the list.</li></ol>
     <p class="small">Words with a dotted underline explain themselves. Tap one to try.</p>
     ${p.change && p.change.length ? `<h3>Make it yours</h3><ul class="change">${p.change.map(([k, v]) => `<li><code>${esc(k)}</code> ${esc(v)}</li>`).join("")}</ul>` : ""}
-    <h3>What the code does</h3><ul>${(p.explain || []).map(e => `<li>${esc(e)}</li>`).join("")}</ul>
+    <h3>The story of this code</h3><ul>${(p.explain || []).map(e => `<li>${esc(e)}</li>`).join("")}</ul>
     <div class="code-head"><span>${esc(p.folder.split("/").pop())}.ino</span><button class="btn small" type="button" data-key="${esc(p.folder)}" data-i="${esc(p.id)}" data-copy>Copy code</button></div>
     <pre class="code lines" id="code-${esc(p.id)}" data-key="${esc(p.folder)}" tabindex="0" aria-label="The code. Tap a line, or use the up and down arrow keys, to see what each line means."><code>${highlight(code).map((l, i) => `<span class="ln" data-n="${i}">${l || " "}</span>`).join("")}</code></pre>
     <div class="explain" id="ex-${esc(p.id)}" aria-live="polite"><p class="ex-empty">${ICON.bulb}<span><strong>What does a line mean?</strong> Tap any line of the code. To explain a whole block, drag across several lines.</span></p></div>`;
@@ -186,11 +186,11 @@ function stepCode(p) {
 function stepTest(p) {
   return `<div class="done-when">${ICON.check}<div><span class="eyebrow">You're done when</span><p>${esc(p.doneWhen)}</p></div></div>
     ${p.expect ? `<h3>The Serial Monitor should show something like</h3><pre class="code out">${esc(p.expect)}</pre>` : ""}
-    ${p.tips && p.tips.length ? `<h3>Not working?</h3><dl class="tips">${p.tips.map(([q, a]) => `<div><dt>${esc(q)}</dt><dd>${esc(a)}</dd></div>`).join("")}</dl>` : ""}
-    <p class="small">Still stuck? Explain the problem out loud to someone, or even to a rubber duck. You'll often spot the bug halfway through.</p>`;
+    ${p.tips && p.tips.length ? `<h3>Not working? Don't worry, that's normal</h3><dl class="tips">${p.tips.map(([q, a]) => `<div><dt>${esc(q)}</dt><dd>${esc(a)}</dd></div>`).join("")}</dl>` : ""}
+    <p class="small">Still stuck? Here's a trick real programmers use: explain the problem out loud to someone, even to a rubber duck. Halfway through, you often spot the bug yourself.</p>`;
 }
 function stepLevelUp(p) {
-  return `<p>You finished the main job. These challenges are where the real learning happens. Try at least one!</p>
+  return `<p>It works! Now make it yours. Following steps is good, but the real learning starts when you change things. Pick at least one:</p>
     <ul class="challenges">${(p.challenge || []).map(c => `<li>${ICON.rocket}<span>${esc(c)}</span></li>`).join("")}</ul>
     ${p.protip ? `<p class="callout tip">${ICON.bulb}<span><strong>Pro tip:</strong> ${esc(p.protip)}</span></p>` : ""}`;
 }

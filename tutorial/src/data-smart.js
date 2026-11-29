@@ -53,7 +53,7 @@ Object.assign(PARTS, {
   }
 });
 
-LEVELS.splice(LEVELS.findIndex(l => l.id === "you"), 1,
+LEVELS.splice(LEVELS.findIndex(l => l.id === "you"), 1,   // (replaces the plain "Your ideas" level from data.js)
   { id: "smart", name: "Level 3 · Smart rover", blurb: "A control app, voice commands, an AI brain and a radar. Free, with the parts you already have." },
   { id: "enhanced", name: "Enhanced · Laser eyes", blurb: "One small extra part makes the radar sharper and faster. It has its own short shopping list." },
   { id: "pro", name: "Pro · 360° lidar", blurb: "A spinning laser and a second computer, for real room maps. A big step up in cost and difficulty." },
