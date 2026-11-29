@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the controls</a>
+
+<header class="top">
+  <h1 id="rover-name">Robo Rover</h1>
+  <p class="status" id="status" role="status" data-state="off">
+    <span class="dot" aria-hidden="true"></span><span id="status-text">Not connected</span>
+  </p>
+  <p class="readout" id="distance" hidden>Ahead: <strong id="distance-cm">--</strong> cm</p>
+  <button class="btn" id="open-settings" type="button">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    Settings
+  </button>
+</header>
+
+<main id="main">
+  <!-- Shown until a rover address is saved -->
+  <section class="card welcome" id="welcome" hidden>
+    <h2>Connect your rover</h2>
+    <p>Switch the rover on and open the Arduino Serial Monitor. It prints an address like <code>http://192.168.1.42</code>. Put that address in Settings.</p>
+    <button class="btn primary" id="welcome-settings" type="button">Open Settings</button>
+  </section>
+
+  <div class="grid">
+    <!-- LEFT: what the rover sees -->
+    <div class="col">
+      <section class="card" aria-labelledby="cam-h">
+        <h2 id="cam-h">Camera</h2>
+        <div class="screen" id="cam-box">
+          <img id="cam" alt="Live video from the rover's camera" hidden>
+          <p class="empty" id="cam-empty">No camera yet. Add the camera's address in Settings (project 17 shows how to find it).</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="radar-h">
+        <div class="card-head">
+          <h2 id="radar-h">Radar</h2>
+          <button class="btn" id="scan" type="button">Scan the room</button>
+        </div>
+        <div class="screen radar">
+          <canvas id="radar" width="640" height="360" role="img" aria-label="Radar picture of what is in front of the rover"></canvas>
+          <p class="empty" id="radar-empty">Press “Scan the room”. The rover looks left to right and draws what it finds.</p>
+        </div>
+        <p class="hint" id="radar-note" role="status"></p>
+      </section>
+    </div>
+
+    <!-- RIGHT: driving and talking -->
+    <div class="col">
+      <section class="card" aria-labelledby="drive-h">
+        <h2 id="drive-h">Drive</h2>
+        <div class="pads">
+          <div class="pad" role="group" aria-label="Tracks">
+            <span></span><button class="key" data-cmd="F" type="button" aria-label="Forward"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5l7 9H5z" fill="currentColor"/></svg></button><span></span>
+            <button class="key" data-cmd="L" type="button" aria-label="Turn left"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l9-7v14z" fill="currentColor"/></svg></button>
+            <button class="key stop" id="stop" type="button">Stop</button>
+            <button class="key" data-cmd="R" type="button" aria-label="Turn right"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12l-9 7V5z" fill="currentColor"/></svg></button>
+            <span></span><button class="key" data-cmd="B" type="button" aria-label="Backward"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19l-7-9h14z" fill="currentColor"/></svg></button><span></span>
+          </div>
+          <div class="pad arm" role="group" aria-label="Arm and claw">
+            <button class="key" data-cmd="Q" type="button">Base left</button>
+            <button class="key" data-cmd="U" type="button">Arm up</button>
+            <button class="key" data-cmd="E" type="button">Base right</button>
+            <button class="key" data-cmd="O" type="button">Open claw</button>
+            <button class="key" data-cmd="D" type="button">Arm down</button>
+            <button class="key" data-cmd="C" type="button">Grab</button>
+          </div>
+        </div>
+        <label class="slider" for="speed">Speed <input id="speed" type="range" min="80" max="255" value="200"><output id="speed-out" for="speed">200</output></label>
+        <p class="hint">Hold a button to move. On the keyboard: arrow keys drive, space bar stops.</p>
+      </section>
+
+      <section class="card" aria-labelledby="talk-h">
+        <div class="card-head">
+          <h2 id="talk-h">Talk</h2>
+          <label class="check" for="speak"><input type="checkbox" id="speak" checked> Speak answers aloud</label>
+        </div>
+        <ol class="log" id="log" aria-live="polite" aria-label="Conversation"></ol>
+        <p class="empty" id="log-empty">Say or type a command such as “go forward”, “grab” or “scan”. With an AI key in Settings you can ask it anything.</p>
+        <form class="talk" id="talk-form">
+          <button class="btn primary" id="mic" type="button">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span id="mic-text">Talk</span>
+          </button>
+          <label class="sr" for="say">Type a command or a question</label>
+          <input id="say" type="text" autocomplete="off" placeholder="Or type here…">
+          <button class="btn" type="submit">Send</button>
+        </form>
+        <p class="hint" id="talk-note" role="status"></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<dialog id="settings" aria-labelledby="set-h">
+  <form method="dialog" id="settings-form">
+    <h2 id="set-h">Settings</h2>
+    <label for="set-rover">Rover address</label>
+    <input id="set-rover" type="text" inputmode="url" autocomplete="off" placeholder="http://192.168.1.42" aria-describedby="set-rover-help">
+    <p class="help" id="set-rover-help">The Serial Monitor prints this when the rover joins your WiFi.</p>
+
+    <label for="set-cam">Camera address (optional)</label>
+    <input id="set-cam" type="text" inputmode="url" autocomplete="off" placeholder="http://192.168.1.23" aria-describedby="set-cam-help">
+    <p class="help" id="set-cam-help">The ESP32-CAM prints this in its own Serial Monitor.</p>
+
+    <label for="set-key">Gemini API key (optional, for the AI brain)</label>
+    <div class="row">
+      <input id="set-key" type="password" autocomplete="off" aria-describedby="set-key-help">
+      <button class="btn" type="button" id="show-key" aria-pressed="false">Show</button>
+    </div>
+    <p class="help" id="set-key-help">A grown-up creates this at aistudio.google.com. It is saved only in this browser, never in the project files.</p>
+
+    <label for="set-model">AI model</label>
+    <input id="set-model" type="text" autocomplete="off">
+
+    <div class="actions">
+      <button class="btn" type="button" id="cancel-settings">Cancel</button>
+      <button class="btn primary" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<section class="card welcome" id="file-warning" hidden>
+  <h2>Start the app the right way</h2>
+  <p>This app must be opened at <code>http://localhost:8000</code>. Double-click <code>start-mission-control.command</code> in the app folder (or run <code>python3 -m http.server 8000</code> there), then use that address.</p>
+</section>
+<script>
+  // Modules cannot load from a double-clicked file, so explain what to do instead.
+  if (location.protocol === "file:") { document.querySelector("main").hidden = true; document.getElementById("file-warning").hidden = false; }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -68,11 +68,28 @@ Tick each one off as you finish it. Edit this file and change `[ ]` to `[x]`.
 | [ ] | 16 | [Obstacle avoider](projects/level-2-rover/16-obstacle-avoider) | robot "brains" |
 | [ ] | 17 | [Camera eye](projects/level-2-rover/17-camera-eye) | live video (ESP32-CAM) |
 
-### Level 3: your ideas
+### Level 3: smart rover (free, with the parts you have)
 
 | Done | # | Project | You learn |
 |---|---|---|---|
-| [ ] | 20 | *your project here* | see [how to add one](docs/05-add-a-project.md) |
+| [ ] | 19 | How apps are built (tutorial lesson) | modules, memory, storage, safety nets |
+| [ ] | 20 | [Mission Control app](projects/level-3-smart/20-mission-control) + [`app/`](app) | servers, building an app |
+| [ ] | 21 | Voice commands | speech to text, your own command words |
+| [ ] | 22 | AI brain (Gemini free tier) | API keys, checking an AI's plan |
+| [ ] | 23 | Radar | servo sweep, drawing sensor data |
+
+### Enhanced and Pro (each has its own shopping list in the tutorial)
+
+| Done | # | Project | Extra parts |
+|---|---|---|---|
+| [ ] | E1 | Laser radar | VL53L0X laser sensor (about ₹119–249) |
+| [ ] | P1 | 360° lidar roadmap (a guide, not tested code) | 360° lidar + Raspberry Pi |
+
+### Your ideas
+
+| Done | # | Project | You learn |
+|---|---|---|---|
+| [ ] | 30 | *your project here* | see [how to add one](docs/05-add-a-project.md) |
 
 ---
 
@@ -82,9 +99,14 @@ Tick each one off as you finish it. Edit this file and change `[ ]` to `[x]`.
 robo-rover/
 ├── README.md              ← you are here
 ├── docs/                  ← step-by-step guides
+├── tutorial/              ← the picture tutorial (open index.html)
+├── app/                   ← Mission Control: the laptop app that drives the rover
+│   ├── config.js          ← your choices: name, voice commands, AI personality
+│   └── js/                ← nine small modules, one job each
 ├── projects/
 │   ├── level-1-desk/      ← one folder per desk project
 │   ├── level-2-rover/     ← one folder per rover project
+│   ├── level-3-smart/     ← the Mission Control firmware
 │   └── template/          ← copy this to start a new project
 └── libraries/
     └── RoverKit/          ← the rover's pin map + helpers, shared by all rover projects

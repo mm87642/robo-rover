@@ -36,6 +36,8 @@ const LIBS = {
   "Servo.h": "the library that moves servo motors to an angle",
   "RoverKit.h": "our own rover helper. It knows every pin and gives us easy commands like rover.tracks.forward()",
   "WiFiS3.h": "the WiFi library for the UNO R4 WiFi",
+  "VL53L0X.h": "the library for the VL53L0X laser distance sensor",
+  "wifi_secrets.h": "your own tab holding the WiFi name and password",
   "ArduinoGraphics.h": "a library for drawing text",
   "Arduino_LED_Matrix.h": "the library for the board's built-in LED matrix"
 };
@@ -47,7 +49,8 @@ const OBJ = {
   ArduinoLEDMatrix: "our helper for the built-in LED matrix",
   WiFiServer: "a tiny web server inside the rover. 80 is the usual door number (port) for web pages",
   WiFiClient: "our line to a phone, if one has just asked for something",
-  Keypad: "our keypad helper, and tells it which keys and pins we use"
+  Keypad: "our keypad helper, and tells it which keys and pins we use",
+  VL53L0X: "our helper for the laser distance sensor"
 };
 const TYPES = {
   int: "whole numbers", long: "big whole numbers", "unsigned long": "very big whole numbers", "unsigned int": "whole numbers",
@@ -81,9 +84,16 @@ const METHODS = {
   "rfid.PICC_HaltA": () => "Tells the card to stay quiet until it is taken away and shown again.",
   "latch.attach": a => `Tells the servo helper that the servo's signal wire is on pin ${a}.`,
   "latch.write": a => `Turns the servo to the angle ${a}.`,
-  "server.begin": () => "Starts the rover's tiny web server, ready for a phone.",
+  "server.begin": () => "Starts the rover's tiny web server, ready for a phone or the app.",
+  "scanner.attach": () => "Tells the servo helper which pin the scanner servo's signal wire is on (D0).",
+  "scanner.write": a => a === "90" ? "Turns the scanner to 90 degrees: straight ahead." : `Turns the scanner servo to the angle ${a}.`,
+  "Wire.begin": () => "Starts I2C, the two-wire language the laser sensor speaks.",
+  "laser.setTimeout": a => `Tells the laser to give up on a measurement after ${a} milliseconds.`,
+  "sendHeader": () => "Runs our own sendHeader() command: it sends the short 'envelope' every answer starts with.",
+  "reply": () => "Runs our own reply() command: it sends the envelope, then the answer.",
+  "sendScan": () => "Runs our own sendScan() command: sweep the sensor and send every measurement.",
+  "client.print": a => a === "PAGE" ? "Sends the whole web page to the phone." : /text\/html/.test(a) ? "Tells the phone: OK, a web page is coming." : /HTTP|Access-Control/.test(a) ? "Sends part of the envelope: it says the request worked and that our app is allowed to read the answer." : /^"/.test(a) ? `Sends the text ${a} to the app.` : `Sends the value of ${a} to the app.`,
   "client.setTimeout": a => `Waits at most ${a} milliseconds for the phone to finish talking.`,
-  "client.print": a => a === "PAGE" ? "Sends the whole web page to the phone." : /text\/html/.test(a) ? "Tells the phone: OK, a web page is coming." : "Sends a short OK back, so the phone knows its message arrived.",
   "client.stop": () => "Hangs up. This chat with the phone is finished.",
   "client.read": () => "Takes the next letter the phone sent.",
   "rover.begin": () => "Gets the rover ready: sets up every motor pin and sensor pin.",
@@ -153,6 +163,10 @@ const NOTES = [
   [/PICC_IsNewCardPresent/, "PICC_IsNewCardPresent() asks: is a card close to the reader?"],
   [/display\.begin/, "display.begin() says hello to the screen at its address, 0x3C."],
   [/WiFi\.beginAP/, "WiFi.beginAP() makes the rover create its own WiFi network."],
+  [/laser\.readRange/, "readRangeSingleMillimeters() asks the laser for one distance, in millimetres."],
+  [/laser\.timeoutOccurred/, "timeoutOccurred() is true when the laser gave up without an answer."],
+  [/laser\.init/, "laser.init() wakes up the laser sensor and says whether it was found."],
+  [/String\(/, "String() turns a number into text."],
   [/WiFi\.status/, "WiFi.status() reports how the WiFi chip is doing."],
   [/WiFi\.localIP/, "WiFi.localIP() is the rover's address on the network."],
   [/server\.available/, "server.available() checks whether a phone has just asked for something."],
@@ -189,6 +203,9 @@ function core(t) {
   }
   if ((m = /^(?:\} )?else\b\s*(.*)$/.exec(t))) return /^\{?$/.test(m[1]) ? "Otherwise (when the question above was not true), do the lines inside the { }." : `Otherwise: ${explainStmts(m[1])}`;
   if ((m = /^for \((?:\w+ )?(\w+) = (\w+); \1 < (.+); \1\+\+\) \{$/.exec(t))) return `A counting loop. ${m[1]} starts at ${m[2]} and goes up by 1 each time round. The lines inside the { } repeat while ${m[1]} is less than ${m[3]}.`;
+  if ((m = /^for \(int (\w+) = (\w+); \1 <= (\w+); \1 \+= (\w+)\) \{$/.exec(t))) return `A counting loop. ${m[1]} starts at ${m[2]} and grows by ${m[4]} each time round, until it passes ${m[3]}. The lines inside the { } run once for every value.`;
+  if (/^while \(WiFi\.begin/.test(t)) return "Tries to join the WiFi. While it has not connected yet, it repeats the lines inside the { }.";
+  if (/^while \(WiFi\.localIP/.test(t)) return "Waits until the WiFi router has given the rover an address.";
   if ((m = /^while \(/.exec(t))) {
     const [cond, rest] = parenSplit(t, m[0].length - 1);
     return /^\{?$/.test(rest) ? `Keeps repeating the lines inside the { } while "${cond}" is true.` : `Keeps repeating while "${cond}" is true: ${explainStmts(rest)}`;
@@ -212,6 +229,11 @@ function explainLine(body) {
   const t = body.trim();
   let m, out;
   if (/^\{.*\},?$/.test(t)) return /'/.test(t) ? "One row of the keypad: the letters printed on its four keys." : "One row of the picture: 1 means that LED is on, 0 means off.";
+  if (/^#if __has_include/.test(t)) return "Asks the compiler: does a tab called wifi_secrets.h exist in this sketch? The lines down to #else are used only if it does.";
+  if ((m = /^#if (\w+)/.exec(t))) return `Asks the compiler: is ${m[1]} switched on (set to 1)? The lines down to #else or #endif are only built into the program if it is.`;
+  if (t === "#else") return "Otherwise, the compiler uses the lines from here down to #endif.";
+  if (t === "#endif") return "End of the #if question above.";
+  if ((m = /^#define (\w+) (.+)$/.exec(t))) return `Tells the compiler: wherever the name ${m[1]} appears, read it as ${m[2]}.`;
   if ((m = /^#include\s*[<"](.+?)[>"]/.exec(t))) return `Borrows ready-made code: ${LIBS[m[1]] || "the " + m[1] + " library"}.`;
   const many = (t.match(/;/g) || []).length > 1 && !/^(for|if|else|\} else|case|default|while)\b/.test(t);
   out = many ? explainStmts(t) : core(t);

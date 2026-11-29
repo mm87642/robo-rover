@@ -31,7 +31,7 @@ function renderHome() {
     <div class="hero-copy">
       <p class="eyebrow">Robo Rover workshop</p>
       <h1>Build a robot that drives, grabs and sees.</h1>
-      <p class="lede">${PROJECTS.filter(p => p.level === "desk" || p.level === "rover").length} small projects. Each one teaches you one part. By the end, they all come together in a tracked rover you control from your phone.</p>
+      <p class="lede">${PROJECTS.filter(p => !["start", "you"].includes(p.level)).length} small projects. Each one teaches you one part. By the end, they all come together in a tracked rover you control from your phone.</p>
       <a class="btn primary big" href="#p-${n}">${started ? "Continue" : "Start here"}: ${esc(np.title)} ${ICON.next}</a>
     </div>${HERO_ART}</div></section>
   <div class="wrap">
@@ -80,6 +80,9 @@ function renderParts(openId) {
 }
 
 // ------------------------------------------------------------- SHOP
+function shopTable(items) {
+  return `<div class="tbl"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th>Why</th></tr></thead><tbody>${items.map(r => `<tr><td>${esc(r[0])}</td><td class="num">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`;
+}
 function renderShop() {
   const rows = (list, withWhy) => list.map(r => `<tr><td>${esc(r[0])}</td><td class="num">${esc(r[1])}</td><td class="num">${esc(r[2])}</td>${withWhy ? `<td>${esc(r[3])}</td>` : ""}</tr>`).join("");
   view.innerHTML = `<div class="wrap page">
@@ -92,7 +95,9 @@ function renderShop() {
     <h2>Recommended spares (robu.in)</h2>
     <p>Beginners break things. That's normal! These spares mean a broken part costs you five minutes, not five days of waiting for a delivery.</p>
     <div class="tbl"><table><thead><tr><th>Spare</th><th class="num">Qty</th><th class="num">Price</th><th>Why</th></tr></thead><tbody>${rows(SHOP.spares, true)}</tbody></table></div>
-    <p class="callout tip">${ICON.bulb}<span><strong>Tip:</strong> the spares come to about ₹1,300–1,600 in total. If you buy only one, buy the multimeter.</span></p></div>`;
+    <p class="callout tip">${ICON.bulb}<span><strong>Tip:</strong> the spares come to about ₹1,300–1,600 in total. If you buy only one, buy the multimeter.</span></p>
+    ${PROJECTS.filter(p => p.shop).map(p => `<h2>${esc(LEVELS.find(l => l.id === p.level).name)}</h2>
+      <p>Only needed for <a href="#p-${p.id}">project ${esc(p.num)}: ${esc(p.title)}</a>. ${esc(p.shop.note)}</p>${shopTable(p.shop.items)}`).join("")}</div>`;
 }
 
 // ------------------------------------------------------------- WIRING DIAGRAM
@@ -140,7 +145,8 @@ function copyCode(btn) {
 // ------------------------------------------------------------- PROJECT
 let step = 0;
 function stepsFor(p) {
-  if (p.steps) return p.steps.map(s => ({ title: s.title, html: () => s.html }));
+  const std = { parts: [STEP_NAMES[0], () => stepParts(p)], wire: [STEP_NAMES[1], () => stepWire(p)], code: [STEP_NAMES[2], () => stepCode(p)], test: [STEP_NAMES[3], () => stepTest(p)], levelup: [STEP_NAMES[4], () => stepLevelUp(p)] };
+  if (p.steps) return p.steps.map(s => s.std ? { title: std[s.std][0], html: std[s.std][1] } : { title: s.title, html: () => s.html });
   return [
     { title: STEP_NAMES[0], html: () => stepParts(p) },
     { title: STEP_NAMES[1], html: () => stepWire(p) },
@@ -150,7 +156,9 @@ function stepsFor(p) {
   ];
 }
 function stepParts(p) {
+  const shop = p.shop ? `<h3>Shopping list for this project</h3><p class="small">${esc(p.shop.note)}</p>${shopTable(p.shop.items)}` : "";
   if (!p.parts.length) return `<p>No new parts for this one.</p>`;
+  if (shop) return `${shop}<h3>Meet the new parts</h3><div class="parts-grid">${p.parts.map(id => partCard(id)).join("")}</div>`;
   return `<p>Collect these before you start. Tap any part to learn what it does and why we need it.</p>
     <div class="parts-grid">${p.parts.map(id => partCard(id)).join("")}</div>`;
 }

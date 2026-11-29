@@ -21,7 +21,7 @@ Two batteries means the motors can't drop the voltage and reset the board.
 
 | Board pin | Goes to | Part |
 |---|---|---|
-| D0 (RX) | HC-05 **TXD** | Bluetooth |
+| D0 (RX) | HC-05 **TXD**, or the **scanner servo** signal from project 23 on (unplug the HC-05) | Bluetooth / radar |
 | D1 (TX) | HC-05 **RXD**, through the 1k/2k divider | Bluetooth |
 | D2 | Trig | HC-SR04 ultrasonic |
 | D3 | Echo | HC-SR04 ultrasonic |

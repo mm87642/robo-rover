@@ -84,6 +84,18 @@ const ART = {
   charger: `<rect x="20" y="20" width="120" height="66" rx="8" fill="#2b2f35"/>
     <rect x="32" y="30" width="40" height="46" rx="6" fill="#16181b"/><rect x="88" y="30" width="40" height="46" rx="6" fill="#16181b"/>
     <circle cx="52" cy="16" r="4" fill="#2e9e4f"/><circle cx="108" cy="16" r="4" fill="#d7263d"/>`,
+  laptop: `<rect x="30" y="16" width="100" height="62" rx="5" fill="#2b2f35"/><rect x="36" y="22" width="88" height="50" rx="2" fill="#0f5a49"/>
+    <path d="M52 62 A28 28 0 0 1 108 62" fill="none" stroke="#a9dccb" stroke-width="2"/><path d="M64 62 A16 16 0 0 1 96 62" fill="none" stroke="#a9dccb" stroke-width="2"/>
+    <circle cx="70" cy="46" r="3" fill="#ffb454"/><circle cx="92" cy="40" r="3" fill="#ffb454"/><rect x="14" y="78" width="132" height="8" rx="4" fill="#b8bec6"/>`,
+  vl53: `<rect x="44" y="22" width="72" height="50" rx="5" fill="#6a3fb5"/><rect x="66" y="34" width="28" height="14" rx="2" fill="#16181b"/>
+    <circle cx="74" cy="41" r="3" fill="#3a3f46"/><circle cx="86" cy="41" r="3" fill="#3a3f46"/><circle cx="52" cy="30" r="3" fill="#e9ecef"/><circle cx="108" cy="30" r="3" fill="#e9ecef"/>
+    ${pins(58, 72, 6, 8)}<path d="M80 30 L80 6" stroke="#ff4d3d" stroke-width="2" stroke-dasharray="4 3"/>`,
+  lidar: `<rect x="34" y="62" width="92" height="24" rx="5" fill="#2b2f35"/><ellipse cx="80" cy="62" rx="40" ry="10" fill="#3a3f46"/>
+    <rect x="46" y="30" width="68" height="32" rx="8" fill="#16181b"/><ellipse cx="80" cy="30" rx="34" ry="8" fill="#2b2f35"/>
+    <rect x="62" y="40" width="36" height="12" rx="3" fill="#7a1f1f"/><path d="M114 46 L154 30 M114 46 L154 62" stroke="#ff4d3d" stroke-width="2" stroke-dasharray="4 3"/>`,
+  pi: `<rect x="18" y="18" width="124" height="68" rx="6" fill="#2e7d4f"/><rect x="26" y="22" width="76" height="8" rx="1" fill="#16181b"/>${pins(29, 21, 9, 8)}
+    <rect x="52" y="42" width="26" height="26" rx="2" fill="#16181b"/><rect x="112" y="26" width="34" height="18" rx="2" fill="#c7ccd2"/><rect x="112" y="52" width="34" height="18" rx="2" fill="#c7ccd2"/>
+    <rect x="26" y="78" width="16" height="10" rx="1" fill="#c7ccd2"/><circle cx="24" cy="24" r="0" /><rect x="88" y="46" width="16" height="16" rx="2" fill="#3a3f46"/>`,
   tape: `<circle cx="80" cy="50" r="36" fill="#16181b"/><circle cx="80" cy="50" r="18" fill="#e9ecef"/><circle cx="80" cy="50" r="18" fill="none" stroke="#9aa3ad"/>
     <path d="M114 62 L156 80 L152 90 L108 72 Z" fill="#16181b"/>`
 };

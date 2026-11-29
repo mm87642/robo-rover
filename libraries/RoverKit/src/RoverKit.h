@@ -14,6 +14,9 @@
 namespace RoverPins {
   // HC-05 Bluetooth  -> Serial1  (D0 = RX, D1 = TX). Nothing to set here.
 
+  // Scanner servo (project 23). It takes over D0, so unplug the HC-05 first.
+  const uint8_t SCAN_SERVO = 0;
+
   // HC-SR04 ultrasonic "eyes"
   const uint8_t US_TRIG = 2;
   const uint8_t US_ECHO = 3;

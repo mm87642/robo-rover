@@ -29,7 +29,7 @@ def main():
 
     page = (SRC / "page.html").read_text(encoding="utf-8")
     code_json = json.dumps(code, ensure_ascii=False).replace("</", "<\\/")
-    page = (page.replace("/*DATA*/", (SRC / "data.js").read_text(encoding="utf-8"))
+    page = (page.replace("/*DATA*/", (SRC / "data.js").read_text(encoding="utf-8") + "\n" + (SRC / "data-smart.js").read_text(encoding="utf-8"))
                 .replace("/*EXPLAIN*/", (SRC / "explain.js").read_text(encoding="utf-8"))
                 .replace("/*ART*/", (SRC / "art.js").read_text(encoding="utf-8"))
                 .replace("/*CODE*/", code_json)
