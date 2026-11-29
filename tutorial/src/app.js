@@ -250,7 +250,27 @@ addEventListener("hashchange", route);
 view.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (b) copyCode(b); });
 
 // ------------------------------------------------------------- LINE-BY-LINE CODE EXPLAINER
-const EXPL = {};
+const EXPL = {}, QUIZZES = {};
+const askedKinds = new Set();          // each kind of question is asked once per visit
+const CHEERS = ["Yes! You got it.", "Spot on!", "Exactly right.", "Correct! Nice thinking."];
+const NUDGES = ["Not quite, but good try.", "Close! Here's the real story.", "Good guess. It's actually this:"];
+view.addEventListener("click", e => {
+  const panel = e.target.closest(".explain"); if (!panel) return;
+  const pre = panel.previousElementSibling, key = pre.dataset.key, i = +panel.dataset.line;
+  if (e.target.closest("[data-hint]")) { panel.querySelector(".q-hint").hidden = false; e.target.closest("[data-hint]").remove(); return; }
+  const opt = e.target.closest(".opt"), tell = e.target.closest("[data-tell]");
+  if (!opt && !tell) return;
+  const quiz = QUIZZES[key][i], picked = opt ? +opt.dataset.opt : -1, right = picked === quiz.answer;
+  askedKinds.add(quiz.kind);
+  panel.querySelectorAll(".opt").forEach((b, n) => {
+    b.disabled = true;
+    if (n === quiz.answer) { b.classList.add("right"); b.insertAdjacentHTML("afterbegin", ICON.check); }
+    else if (n === picked) b.classList.add("wrong");
+  });
+  panel.querySelector(".q-links").remove();
+  const word = tell ? "Here you go:" : right ? CHEERS[i % CHEERS.length] : NUDGES[i % NUDGES.length];
+  panel.querySelector(".q-result").innerHTML = `<p><strong>${word}</strong> ${esc(EXPL[key][i])}</p>`;
+});
 function showLines(pre, idx) {
   const key = pre.dataset.key, src = (CODE[key] || "").split("\n");
   const ex = EXPL[key] || (EXPL[key] = explainFile(CODE[key] || ""));
@@ -258,6 +278,19 @@ function showLines(pre, idx) {
   idx.forEach(i => pre.querySelector(`.ln[data-n="${i}"]`)?.classList.add("sel"));
   const shown = idx.length > 1 ? idx.filter(i => src[i].trim()) : idx;
   const panel = pre.nextElementSibling;
+  // One line tapped, and we have a "guess first" question nobody has answered yet? Ask it.
+  const quiz = idx.length === 1 ? (QUIZZES[key] || (QUIZZES[key] = quizFile(CODE[key] || "")))[idx[0]] : null;
+  if (quiz && !askedKinds.has(quiz.kind)) {
+    const i = idx[0];
+    panel.innerHTML = `<h4>Guess first!</h4><code class="q-line">${esc(src[i].trim())}</code>
+      <p class="q-text">${esc(quiz.q)}</p>
+      <div class="opts" role="group" aria-label="Choose an answer">${quiz.options.map((o, n) => `<button type="button" class="btn opt" data-opt="${n}">${esc(o)}</button>`).join("")}</div>
+      <p class="q-hint" hidden>${ICON.bulb}<span><strong>Hint:</strong> ${esc(quiz.hint)}</span></p>
+      <p class="q-links"><button type="button" class="linkish" data-hint>Give me a hint</button><button type="button" class="linkish" data-tell>Just tell me</button></p>
+      <div class="q-result" aria-live="polite"></div>`;
+    panel.dataset.line = i; panel.scrollTop = 0;
+    return;
+  }
   panel.innerHTML = `<h4>${shown.length > 1 ? `What these ${shown.length} lines mean` : "What this line means"}</h4>
     <ol class="ex-list">${shown.map(i => `<li><span class="lnno">Line ${i + 1}</span>${src[i].trim() ? `<code>${esc(src[i].trim())}</code>` : ""}<span>${esc(ex[i])}</span></li>`).join("")}</ol>`;
   panel.scrollTop = 0;
