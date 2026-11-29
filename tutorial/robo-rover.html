@@ -1,0 +1,1346 @@
+<title>Robo Rover Workshop</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one calm column (max 1080px). Home = hero band on circuit-board green, then a
+   "metro map" of project stations. Project = big idea, a 5-step stepper, one step at a time. */
+:root {
+  --bg: #f5f6f1; --surface: #ffffff; --sunk: #eceee6; --fg: #19222b; --muted: #55606b; --line: #d9ddd2;
+  --accent: #d9481f; --accent-ink: #ffffff; --accent-soft: #fbe3da;
+  --pcb: #0f5a49; --pcb-ink: #eaf6f1; --pcb-soft: #a9dccb;
+  --ok: #1d7f52; --ok-soft: #dcf1e5; --warn: #a15c00; --warn-soft: #fff1d6; --tip: #2457b5; --tip-soft: #e1eafb;
+  --code-bg: #1b2027; --code-fg: #e6e9ee;
+  --w-red: #d7263d; --w-black: #23272d; --w-yellow: #e0b100; --w-green: #2e9e4f; --w-blue: #2f6fd6;
+  --w-orange: #ee7d14; --w-purple: #8a4fd6; --w-white: #a9b1ba; --w-brown: #8b5a2b;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161b; --surface: #182028; --sunk: #0d1216; --fg: #e8ece6; --muted: #a3aeb8; --line: #2a343e;
+  --accent: #ff7b4f; --accent-ink: #1a0d07; --accent-soft: #3a2119;
+  --pcb: #0c3d33; --pcb-ink: #e3f4ee; --pcb-soft: #7fc9b2;
+  --ok: #4cc58b; --ok-soft: #14301f; --warn: #f2b65a; --warn-soft: #33270f; --tip: #8fb3ff; --tip-soft: #172540;
+  --code-bg: #0b0f13; --code-fg: #e6e9ee;
+  --w-black: #8d98a4; --w-white: #e6e9ee; --w-brown: #b07a45;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11161b; --surface: #182028; --sunk: #0d1216; --fg: #e8ece6; --muted: #a3aeb8; --line: #2a343e;
+  --accent: #ff7b4f; --accent-ink: #1a0d07; --accent-soft: #3a2119;
+  --pcb: #0c3d33; --pcb-ink: #e3f4ee; --pcb-soft: #7fc9b2;
+  --ok: #4cc58b; --ok-soft: #14301f; --warn: #f2b65a; --warn-soft: #33270f; --tip: #8fb3ff; --tip-soft: #172540;
+  --code-bg: #0b0f13; --code-fg: #e6e9ee;
+  --w-black: #8d98a4; --w-white: #e6e9ee; --w-brown: #b07a45;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 17px/1.6 var(--f-body); }
+h1, h2, h3, h4 { font-family: var(--f-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 2.8rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.15rem; margin-top: 1.6rem; }
+h4 { font-size: 1rem; margin-top: 1rem; }
+p, ul, ol, dl { margin: 0; }
+a { color: var(--accent); }
+code, kbd { font-family: var(--f-mono); font-size: .88em; background: var(--sunk); padding: .1em .35em; border-radius: 5px; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 16px; z-index: 30; background: var(--surface); padding: 8px 12px; }
+
+/* top bar */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding-block: 10px; }
+.brand { display: flex; align-items: center; gap: 8px; font: 700 1.15rem var(--f-display); color: var(--fg); text-decoration: none; min-height: 44px; }
+.brand svg { width: 34px; height: 34px; }
+.top nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.top nav a { color: var(--fg); text-decoration: none; font-weight: 700; padding: 10px 12px; border-radius: 10px; min-height: 44px; display: inline-flex; align-items: center; }
+.top nav a:hover { background: var(--sunk); }
+.top nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.pill { margin-left: auto; font-size: .9rem; font-weight: 700; color: var(--ok); background: var(--ok-soft); padding: 6px 12px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 20px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); font: 700 1rem var(--f-body); text-decoration: none; cursor: pointer; transition: transform .12s ease-out, background .12s; }
+.btn:hover { background: var(--sunk); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.06); background: var(--accent); }
+.btn.big { min-height: 56px; font-size: 1.1rem; padding: 12px 24px; }
+.btn.small { min-height: 40px; padding: 6px 14px; font-size: .9rem; }
+
+/* hero */
+.band { background: var(--pcb); color: var(--pcb-ink); }
+.hero { background-image: linear-gradient(var(--pcb-soft) 1px, transparent 1px), linear-gradient(90deg, var(--pcb-soft) 1px, transparent 1px); background-size: 28px 28px; background-blend-mode: normal; position: relative; }
+.hero::after { content: ""; position: absolute; inset: 0; background: var(--pcb); opacity: .9; }
+.hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; padding-block: 44px; }
+.hero-copy { display: grid; gap: 16px; justify-items: start; min-width: 0; }
+.hero .eyebrow { color: var(--pcb-soft); }
+.hero .lede { color: var(--pcb-ink); max-width: 34rem; }
+.hero-art { width: 100%; max-width: 420px; justify-self: center; color: var(--pcb-soft); }
+.eyebrow { font: 700 .78rem var(--f-display); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 42rem; }
+
+/* home */
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-block: 28px 8px; }
+.how-item { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.how-item b { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--pcb); color: var(--pcb-ink); font-family: var(--f-display); }
+.level { margin-top: 36px; }
+.level-head { display: grid; gap: 4px; margin-bottom: 12px; }
+.level-head p { color: var(--muted); }
+.stations { list-style: none; padding: 0; display: grid; gap: 10px; position: relative; }
+.stations::before { content: ""; position: absolute; left: 33px; top: 18px; bottom: 18px; width: 4px; background: var(--line); border-radius: 4px; }
+.station { position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 16px; border-radius: var(--r); background: var(--surface); border: 2px solid var(--line); color: var(--fg); text-decoration: none; min-height: 72px; transition: border-color .15s, transform .15s ease-out; }
+.station:hover { border-color: var(--muted); transform: translateX(3px); }
+.st-num { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); font: 700 .95rem var(--f-display); border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--line); }
+.station.done .st-num { background: var(--ok); color: var(--surface); box-shadow: 0 0 0 2px var(--ok); }
+.station.next { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.station.next .st-num { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--accent); }
+.st-body { display: grid; min-width: 0; }
+.st-title { font: 700 1.08rem var(--f-display); }
+.st-goal { color: var(--muted); font-size: .95rem; }
+.st-meta { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .9rem; flex-wrap: wrap; justify-content: flex-end; }
+.time { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.diff { display: inline-flex; gap: 3px; }
+.diff i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.diff i.on { background: var(--accent); }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; font-size: .82rem; font-weight: 700; background: var(--sunk); color: var(--fg); text-decoration: none; }
+.next-chip { background: var(--accent); color: var(--accent-ink); }
+.done-chip { background: var(--ok-soft); color: var(--ok); }
+
+/* generic page */
+.page { padding-block: 24px 48px; display: grid; gap: 18px; }
+.page > * { min-width: 0; }
+.mt { margin-top: 24px; }
+.crumb { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; text-decoration: none; min-height: 44px; justify-self: start; }
+.p-head { display: grid; gap: 10px; }
+.p-meta { display: flex; gap: 16px; align-items: center; color: var(--muted); flex-wrap: wrap; }
+.big-idea { background: var(--pcb); color: var(--pcb-ink); border-radius: var(--r); padding: 18px 20px; display: grid; gap: 10px; }
+.big-idea .eyebrow { color: var(--pcb-soft); }
+.big-idea > p { font: 600 1.2rem/1.4 var(--f-display); }
+.words { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 20px; font-size: .95rem; }
+.words dt { font-weight: 800; color: var(--pcb-soft); }
+.words dd, .tips dd { margin: 0; }
+
+/* stepper */
+.stepper { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-margin-top: 90px; }
+.stepper button { flex: 1 0 auto; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--muted); font: 700 .95rem var(--f-body); cursor: pointer; }
+.stepper b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); color: var(--fg); font-size: .85rem; }
+.stepper .past b { background: var(--ok); color: var(--surface); }
+.stepper .cur { border-color: var(--accent); color: var(--fg); }
+.stepper .cur b { background: var(--accent); color: var(--accent-ink); }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; display: grid; gap: 14px; min-width: 0; }
+.step > * { min-width: 0; }
+.step ol, .step ul { padding-left: 1.3em; display: grid; gap: 6px; }
+.step p, .step li { max-width: 68ch; }
+.note, .small { color: var(--muted); font-size: .95rem; }
+.big-note { font: 600 1.15rem var(--f-display); }
+.pager { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* callouts */
+.callout { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; }
+.callout .ic { margin-top: .2em; }
+.callout.warn { background: var(--warn-soft); color: var(--fg); } .callout.warn .ic { color: var(--warn); }
+.callout.tip { background: var(--tip-soft); color: var(--fg); } .callout.tip .ic { color: var(--tip); }
+.done-when { display: flex; gap: 14px; align-items: flex-start; background: var(--ok-soft); border-radius: var(--r); padding: 16px 18px; }
+.done-when > .ic { width: 32px; height: 32px; color: var(--ok); }
+.done-when p { font: 600 1.15rem/1.4 var(--f-display); }
+.tips { display: grid; gap: 10px; }
+.tips div { border-left: 4px solid var(--line); padding-left: 12px; }
+.tips dt { font-weight: 800; }
+.challenges { list-style: none; padding: 0 !important; }
+.challenges li { display: flex; gap: 10px; align-items: flex-start; }
+.challenges .ic { color: var(--accent); margin-top: .25em; }
+.change li code { margin-right: 4px; }
+
+/* parts */
+.parts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; align-items: start; }
+.part { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; scroll-margin-top: 90px; }
+.part summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 14px; align-items: center; }
+.part summary::-webkit-details-marker { display: none; }
+.part .art { width: 110px; height: auto; background: var(--sunk); border-radius: 10px; padding: 6px; }
+.part-txt { display: grid; gap: 2px; min-width: 0; }
+.nick { font: 700 .75rem var(--f-display); text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.pname { font: 700 1.02rem var(--f-display); }
+.what { font-size: .93rem; color: var(--muted); }
+.more { font-size: .88rem; font-weight: 800; color: var(--accent); margin-top: 4px; }
+.part[open] .more { display: none; }
+.part-body { padding: 0 16px 16px; display: grid; gap: 6px; font-size: .97rem; }
+.part-body .callout { margin-top: 8px; font-size: .93rem; }
+.used { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .9rem; }
+.glossary { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.glossary div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.glossary dt { font: 700 1rem var(--f-display); }
+.glossary dd { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+
+/* wiring */
+.wgroup { margin: 0; border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; background: var(--bg); min-width: 0; }
+.wgroup figcaption { display: flex; gap: 12px; align-items: center; }
+.wg-art .art { width: 72px; background: var(--surface); border-radius: 8px; padding: 4px; }
+.wg-sub { display: block; color: var(--muted); font-size: .9rem; }
+.wrows { display: grid; gap: 6px; max-width: 720px; }
+.wrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(48px, 1.4fr) minmax(0, 1fr) 28px; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 48px; cursor: pointer; }
+.wrow.whead { background: none; border: 0; min-height: 0; padding: 0 10px; cursor: default; font: 700 .75rem var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.wrow.whead span:last-child { grid-column: 3; }
+.wrow:has(input:checked) { background: var(--ok-soft); border-color: var(--ok); }
+.wrow .pin { font: 600 .92rem var(--f-mono); overflow-wrap: anywhere; }
+.wrow .pin:first-child { text-align: right; }
+.wire-bar { height: 8px; border-radius: 8px; position: relative; }
+.wire-bar::before, .wire-bar::after { content: ""; position: absolute; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: inherit; border: 3px solid var(--surface); }
+.wire-bar::before { left: -8px; } .wire-bar::after { right: -8px; }
+.wire-name { position: absolute; inset: -22px 0 auto; text-align: center; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.wrow input { width: 24px; height: 24px; accent-color: var(--ok); margin: 0; justify-self: end; }
+@media (max-width: 480px) { .wire-name { display: none; } .wrow { gap: 8px; padding: 8px; } }
+.w-red { stroke: var(--w-red); fill: var(--w-red); background: var(--w-red); }
+.w-black { stroke: var(--w-black); fill: var(--w-black); background: var(--w-black); }
+.w-yellow { stroke: var(--w-yellow); fill: var(--w-yellow); background: var(--w-yellow); }
+.w-green { stroke: var(--w-green); fill: var(--w-green); background: var(--w-green); }
+.w-blue { stroke: var(--w-blue); fill: var(--w-blue); background: var(--w-blue); }
+.w-orange { stroke: var(--w-orange); fill: var(--w-orange); background: var(--w-orange); }
+.w-purple { stroke: var(--w-purple); fill: var(--w-purple); background: var(--w-purple); }
+.w-white { stroke: var(--w-white); fill: var(--w-white); background: var(--w-white); }
+.w-brown { stroke: var(--w-brown); fill: var(--w-brown); background: var(--w-brown); }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
+.wtable summary { cursor: pointer; font-weight: 700; color: var(--accent); min-height: 36px; display: flex; align-items: center; }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 700 .82rem var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--sunk); }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* code */
+.code-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--code-bg); color: var(--code-fg); border-radius: 12px 12px 0 0; padding: 8px 8px 8px 14px; font: 600 .9rem var(--f-mono); margin-top: 8px; }
+.code-head .btn { background: transparent; color: var(--code-fg); border-color: #3a4450; }
+.code { background: var(--code-bg); color: var(--code-fg); font: 14px/1.55 var(--f-mono); padding: 14px; border-radius: 0 0 12px 12px; overflow: auto; max-height: 460px; margin: 0; white-space: pre; }
+.code.out { border-radius: 12px; max-height: none; }
+.code code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.t-c { color: #8fa1b3; } .t-s { color: #f2c178; } .t-k { color: #ff9a76; } .t-d { color: #7fd1b9; }
+
+.foot { padding-block: 24px 40px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); margin-top: 24px; }
+
+@media (max-width: 760px) {
+  .hero-in { grid-template-columns: 1fr; padding-block: 28px; }
+  .hero-art { max-width: 300px; }
+  .how { grid-template-columns: 1fr; }
+  .station { grid-template-columns: auto 1fr; }
+  .st-meta { grid-column: 2; justify-content: flex-start; }
+  .stepper span { display: none; }
+  .stepper .cur span { display: inline; }
+  .step { padding: 16px; }
+  .pill { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<a class="skip" href="#view">Skip to content</a>
+<header class="top"><div class="wrap top-in">
+  <a class="brand" href="#home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="24" width="32" height="10" rx="5" fill="#2b2f35"/><rect x="8" y="14" width="22" height="11" rx="2" fill="#2f6fd6"/><path d="M20 16 L30 6 L37 11" stroke="#d9481f" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Robo Rover</a>
+  <nav aria-label="Main"><a href="#home" data-nav="home">Projects</a><a href="#parts" data-nav="parts">Parts</a><a href="#shop" data-nav="shop">Shopping list</a></nav>
+  <span class="pill" id="pill" aria-live="polite"></span>
+</div></header>
+<main id="view" tabindex="-1"></main>
+<footer class="wrap foot">Your progress is saved in this browser only. Clearing browser data resets the ticks.</footer>
+<script>
+// =====================================================================
+//  Robo Rover tutorial - CONTENT
+//  Everything the tutorial says lives in this file.
+//  To add a project: copy one entry in PROJECTS, change it, then run
+//      python3 tutorial/build.py
+//  (see the "Make your own" page in the tutorial for the full steps).
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// PARTS - every component, explained.
+//   nick    : a friendly nickname
+//   what    : what it does, in one sentence
+//   why     : why our rover needs it
+//   how     : how it works, simply
+//   careful : a mistake to avoid
+//   protip  : an idea for later
+// ---------------------------------------------------------------------
+const PARTS = {
+  unoR4: {
+    name: "Arduino UNO R4 WiFi", nick: "The brain",
+    what: "A tiny computer that runs the program you write. It reads the sensors, makes decisions and switches the motors on and off.",
+    why: "Every robot needs a brain. Without it, the rover is only a toy that you steer with a remote. With it, the rover can think for itself.",
+    how: "Your program is a list of instructions. The part called setup() runs once when the board turns on. The part called loop() runs again and again, thousands of times a second. The metal pins along the edges are the brain's hands: each pin can send out 5 volts (ON) or 0 volts (OFF), or listen to what a sensor is saying.",
+    careful: "Never put more than 5 volts into a pin, and never connect 5V straight to GND. That is a short circuit and it can kill the board.",
+    protip: "There is a second chip hiding on this board (an ESP32-S3). It does the WiFi and Bluetooth. The 12×8 LED matrix can be the rover's face: happy while driving, scared when it sees a wall."
+  },
+  usbc: {
+    name: "USB-C cable", nick: "The lifeline",
+    what: "Connects the board to your laptop. It carries power and your programs.",
+    why: "This is how your code travels from the laptop into the brain.",
+    how: "It looks like a phone charging cable, but it also carries data.",
+    careful: "Some cables can only charge and can't carry data. If your laptop can't find the board, try a different cable first.",
+    protip: "Once a program is uploaded, the board remembers it even when unplugged. On the rover, the batteries take over from the cable."
+  },
+  breadboard: {
+    name: "Breadboard", nick: "The test bench",
+    what: "A plastic board full of holes. Hidden metal strips inside join some of the holes together.",
+    why: "It lets you connect parts without soldering, and change your mind as often as you like.",
+    how: "Each short row of 5 holes is joined underneath. The long lines along the edges (red + and blue −) are for sharing power with lots of parts.",
+    careful: "Two wires in the same row of 5 are connected, so it's easy to join things by accident. Check which row each leg is in.",
+    protip: "A small 170-hole breadboard stuck on top of the rover makes a neat place to share 5V and GND."
+  },
+  jumpers: {
+    name: "Jumper wires", nick: "The roads",
+    what: "Short wires with a pin (male) or a socket (female) on each end.",
+    why: "They carry power and signals between the parts.",
+    how: "Male end = a pin that pushes in. Female end = a socket that a pin pushes into. Most modules have pins, so they need wires with female ends.",
+    careful: "Give your colours a meaning and stick to it: red = 5V, black = GND. Future you will be very grateful.",
+    protip: "On the rover, put a strip of tape on both ends of each wire and write where it goes."
+  },
+  oled: {
+    name: "0.96\" OLED screen", nick: "The dashboard",
+    what: "A tiny screen made of 128 × 64 dots that light up.",
+    why: "The rover can show its distance, speed and messages without the laptop.",
+    how: "It talks to the board in a language called I2C, using only two wires: SDA carries the data and SCL keeps the beat. Every I2C part has its own address, like a house number. This screen is usually 0x3C.",
+    careful: "Don't leave exactly the same picture on screen for days. OLED dots can wear out unevenly.",
+    protip: "Lots of I2C parts can share the same two wires. You can add more sensors later without using up more pins."
+  },
+  hcsr04: {
+    name: "Ultrasonic sensor HC-SR04", nick: "The bat ears",
+    what: "Measures how far away something is, from 2 cm to 4 metres.",
+    why: "It lets the rover see walls and stop before it crashes.",
+    how: "One silver circle shouts a click that's too high for people to hear. The other circle listens for the echo. Sound travels at about 343 metres per second, so the longer the echo takes, the further away the wall is. Bats and dolphins do the same thing.",
+    careful: "Soft things like curtains and sofas swallow sound, and thin chair legs can be missed.",
+    protip: "Mount it on a servo so the rover can look left and right before deciding which way to turn."
+  },
+  rc522: {
+    name: "RFID reader + card", nick: "The key scanner",
+    what: "Reads the secret ID number of a card or key-tag without touching it.",
+    why: "It can be the rover's ignition key, or the key to your safe.",
+    how: "The reader makes an invisible magnetic field. The card has a coil of wire and a tiny chip inside. The field powers the chip and it replies with its ID. Metro cards and office passes work exactly like this.",
+    careful: "This one runs on 3.3 volts only. Connecting it to 5V can damage it.",
+    protip: "Cards can store a little data too, like your name or a high score."
+  },
+  keypad: {
+    name: "4×4 keypad", nick: "The code pad",
+    what: "16 buttons: the digits, A–D, * and #.",
+    why: "Type secret PINs, or pick a mode (A = follow a line, B = avoid walls...).",
+    how: "The buttons sit in 4 rows and 4 columns. The board checks one row at a time to find which button is pressed. That's how 16 buttons need only 8 wires.",
+    careful: "It's a thin membrane. Don't fold the ribbon cable sharply.",
+    protip: "Build a mode menu: press A, B, C or D to switch what the rover does."
+  },
+  servo: {
+    name: "SG90 servo", nick: "The precise turner",
+    what: "A small motor that turns to an exact angle between 0° and 180°, and holds it.",
+    why: "It's the latch for your safe, and later it can turn the camera or the distance sensor.",
+    how: "Inside are a motor, some gears and a sensor that knows the position. You tell it an angle and it goes there. Its wires are brown = GND, red = 5V, orange = signal.",
+    careful: "Don't twist the arm by hand, the plastic gears strip easily. It's also too weak for heavy lifting.",
+    protip: "The MG996R is the big metal-gear brother, for a much stronger arm."
+  },
+  buzzer: {
+    name: "Active buzzer", nick: "The voice",
+    what: "Beeps whenever it gets power.",
+    why: "Alarms, warnings and 'I heard you' beeps.",
+    how: "It has its own tiny beat-maker inside. Give it 5V and it beeps. The kit also has a passive buzzer, which can play tunes with the tone() command.",
+    careful: "It has a + leg (usually the longer one). The + goes to the Arduino pin.",
+    protip: "Use the passive buzzer to play a start-up tune when the rover wakes up."
+  },
+  pir: {
+    name: "PIR motion sensor HC-SR501", nick: "The heat detector",
+    what: "Notices when a warm body (a person, a cat) moves in front of it.",
+    why: "It's the core of the room alarm, and later of a night-patrol rover.",
+    how: "Everything warm gives off invisible infrared light. The white dome is a lens that splits the room into zones. When warmth moves from one zone to another, the sensor says HIGH.",
+    careful: "It needs 30–60 seconds to settle after power-on. The two orange knobs set how sensitive it is and how long it stays on.",
+    protip: "Let it wake the rover from sleep when someone walks in, to save battery."
+  },
+  joystick: {
+    name: "Joystick module", nick: "The thumbstick",
+    what: "A stick like on a game controller. It reports left/right, up/down, and a press.",
+    why: "It isn't used in the first projects. It's for your own handheld remote later.",
+    how: "Inside are two knobs (potentiometers). analogRead() gives a number from 0 to 1023 for each direction.",
+    careful: "The middle is rarely exactly 512. Treat 'close to the middle' as 'not moving' (a dead zone).",
+    protip: "Plug it into a second Arduino and send the stick moves to the rover over WiFi."
+  },
+  resistor: {
+    name: "Resistors (1 kΩ)", nick: "The speed bumps",
+    what: "They limit how much electricity can flow.",
+    why: "They protect LEDs, and two of them make the voltage divider for the Bluetooth module.",
+    how: "Coloured stripes tell you the value: brown-black-red = 1 kΩ. Two resistors in a row split the voltage between them, like sharing a pizza.",
+    careful: "An LED without a resistor burns out in a flash.",
+    protip: "A voltage divider into an analog pin lets the rover measure its own battery level."
+  },
+  excavator: {
+    name: "Tracked excavator kit", nick: "The body",
+    what: "A metal chassis with tracks, an arm with a claw, motors, a battery and a remote.",
+    why: "It's the strong body that the brain will control.",
+    how: "Each DC motor spins when it gets power. Swap its two wires and it spins the other way. That one simple trick is how the rover drives, turns and grabs.",
+    careful: "Keep the excavator's original control box safe, so you can always switch back to the remote.",
+    protip: "Later you can add wheel encoders, which count how far each track has turned."
+  },
+  l298n: {
+    name: "L298N motor driver", nick: "The muscle amplifier",
+    what: "Lets the board's tiny signals control big motors, forwards and backwards.",
+    why: "A board pin can safely give about 8 milliamps. A motor wants 1,000 milliamps or more. Connecting a motor straight to the board would burn it out.",
+    how: "Inside is an H-bridge: four electronic switches that decide which motor wire gets + and which gets −. The IN pins choose the direction. The EN pin chooses the speed by switching the power on and off very fast (this is called PWM).",
+    careful: "The black heatsink can get hot. Never join its 5V pin to the board's 5V pin. Always join its GND to the board's GND.",
+    protip: "The TB6612FNG is a smaller driver that stays cooler, if you ever need to save space."
+  },
+  hc05: {
+    name: "HC-05 Bluetooth module", nick: "The radio",
+    what: "A wireless link between an Android phone and the board.",
+    why: "So you can drive the rover from your phone.",
+    how: "Whatever the phone sends arrives at the board like letters typed on a keyboard. F means forward, B means back, and so on.",
+    careful: "Its RXD pin listens at 3.3 V, so it needs the resistor divider. iPhones can't connect to it. Unplug the wire on D0 while uploading.",
+    protip: "The R4's own built-in Bluetooth LE works with iPhones too. That's a great advanced challenge."
+  },
+  tcrt: {
+    name: "IR line sensor TCRT5000", nick: "The floor eyes",
+    what: "Tells the rover whether the floor under it is black or white.",
+    why: "Two of them let the rover follow a black tape line by itself.",
+    how: "An invisible infrared light shines down. A white floor bounces the light back to the receiver. Black tape swallows it, so nothing comes back.",
+    careful: "Bright sunlight confuses it. Keep it about 1 cm above the floor, and tune the blue knob.",
+    protip: "With 3 or 5 sensors the rover follows more smoothly and can even spot crossroads."
+  },
+  esp32cam: {
+    name: "ESP32-CAM + programmer", nick: "The eye",
+    what: "A tiny computer with a camera that streams live video over WiFi.",
+    why: "You can drive the rover while it's out of sight, like a real rescue robot.",
+    how: "It has its own brain and runs its own program, separate from the UNO. The small programmer board under it is only needed for uploading code.",
+    careful: "It gets warm, and it needs a steady 5 V supply or it keeps restarting.",
+    protip: "It can recognise faces and read QR codes. Imagine a rover that follows a QR sign!"
+  },
+  battery: {
+    name: "2 × 18650 cells + holder", nick: "The fuel tank",
+    what: "Two rechargeable cells that give 7.4 volts together.",
+    why: "They power the brain, the sensors and the camera when the USB cable is unplugged.",
+    how: "Each cell gives 3.7 V. Put in a row (in series), the voltages add up: 3.7 + 3.7 = 7.4 V. The board turns that into a steady 5 V for itself.",
+    careful: "Switch the holder OFF when you finish playing. Always check + matches +. Never let metal touch both ends of a cell.",
+    protip: "A holder with a round DC plug fits straight into the board's power socket. No loose wires!"
+  },
+  charger: {
+    name: "2-slot 18650 charger", nick: "The fuel pump",
+    what: "Fills the cells up again, and stops by itself when they're full.",
+    why: "The rover's cells run out after a few hours of play.",
+    how: "Red light = charging. Green light = full. A full cell measures 4.2 V.",
+    careful: "Charge on a hard surface such as a table or tile floor, never on a bed. Don't charge overnight.",
+    protip: "A multimeter shows each cell's voltage: 4.2 V is full, 3.0 V is empty."
+  },
+  tape: {
+    name: "Black electrical tape", nick: "The race track",
+    what: "Makes the line for the line follower.",
+    why: "The rover needs a clear black line on a light floor.",
+    how: "Black swallows infrared light and a light floor reflects it, so the sensors can tell them apart.",
+    careful: "Make curves gentle at first. Sharp corners are hard.",
+    protip: "Build a track with a crossroads and teach the rover to turn left at it."
+  }
+};
+
+// ---------------------------------------------------------------------
+// GLOSSARY - words a first-timer might not know.
+// ---------------------------------------------------------------------
+const WORDS = {
+  "Sketch": "An Arduino program. Every project is one sketch.",
+  "Upload": "Sending your sketch from the laptop into the board.",
+  "Library": "Ready-made code written by someone else, so you don't have to start from zero.",
+  "setup()": "The part of a sketch that runs once, when the board turns on.",
+  "loop()": "The part of a sketch that runs again and again, forever.",
+  "Pin": "A metal leg on the board that can switch ON/OFF or read a sensor.",
+  "5V / GND": "5V is 'plus'. GND (ground) is 'minus'. Electricity needs both to flow.",
+  "I2C": "A way for parts to talk using just two wires: SDA (data) and SCL (clock).",
+  "Address": "The 'house number' of an I2C part, like 0x3C.",
+  "Serial Monitor": "A window in the Arduino IDE where the board can print messages to you.",
+  "HEX": "Writing numbers with 0–9 and A–F. 0x3C is 60 in normal numbers.",
+  "SPI": "Another way for parts to talk, faster than I2C, using 4 wires.",
+  "UID": "The unique ID number burned into an RFID card.",
+  "if / else": "How a program makes a choice: IF this is true, do that, ELSE do something else.",
+  "Servo angle": "The position a servo turns to, from 0° to 180°.",
+  "HIGH / LOW": "ON (5 V) or OFF (0 V) on a digital pin.",
+  "H-bridge": "Four switches that let a motor run both ways.",
+  "PWM": "Switching power on and off very fast to control speed. More ON time = faster.",
+  "Common ground": "Joining every GND together so all parts agree on what 0 volts is.",
+  "Pulse": "Running a motor for a short, fixed time, like 250 milliseconds.",
+  "Voltage divider": "Two resistors that turn a bigger voltage into a smaller one.",
+  "Access point": "A WiFi network that a device creates itself.",
+  "IP address": "The address of a device on a network, like 192.168.4.1.",
+  "Calibrate": "Adjusting a sensor so it reads correctly in your room.",
+  "Autonomous": "Doing a job by itself, without anyone steering."
+};
+
+// ---------------------------------------------------------------------
+// PROJECTS - in the order you should do them.
+//   folder : where the sketch lives (the build copies the code in)
+//   wiring : groups of connections, drawn as diagrams
+//            conns = [ part pin, goes to, wire colour ]
+//            colours: red black yellow green blue orange purple white brown
+//   steps  : (optional) custom steps instead of the usual five
+// ---------------------------------------------------------------------
+const LEVELS = [
+  { id: "start", name: "Before you start", blurb: "Get your laptop ready and learn the safety rules. 30 minutes, once." },
+  { id: "desk", name: "Level 1 · Desk", blurb: "Meet each part on its own, on the desk, with the ELEGOO kit." },
+  { id: "rover", name: "Level 2 · Rover", blurb: "Turn the excavator into a robot that drives, grabs and sees." },
+  { id: "you", name: "Level 3 · Your ideas", blurb: "Invent your own projects. This is where engineers are made." }
+];
+
+const PROJECTS = [
+  // ------------------------------------------------------------- START
+  {
+    id: "setup", level: "start", num: "A", title: "Set up your laptop", time: "20 min", diff: 1,
+    goal: "Install the Arduino IDE, the app you'll write and upload code with.",
+    bigIdea: "The Arduino IDE is your workshop: you write code in it, and it sends the code to the board.",
+    words: ["Sketch", "Upload", "Library"],
+    parts: ["unoR4", "usbc"],
+    steps: [
+      { title: "Install the Arduino IDE", html: `
+        <p>Go to <strong>arduino.cc/en/software</strong>, download <strong>Arduino IDE 2</strong> for your laptop and install it like any other app.</p>
+        <p class="note">Ask a grown-up to help if the laptop asks for a password.</p>` },
+      { title: "Add the UNO R4 board", html: `
+        <ol><li>Open the Arduino IDE.</li>
+        <li>Click the <strong>Boards Manager</strong> icon, the second icon on the left edge.</li>
+        <li>Type <code>UNO R4</code> in the search box.</li>
+        <li>Click <strong>Install</strong> on <strong>Arduino UNO R4 Boards</strong>. Wait for it to finish.</li></ol>
+        <p>This teaches the IDE how to speak to your exact board.</p>` },
+      { title: "Point the IDE at the project folder", html: `
+        <p>This step lets every rover project find its shared helper code.</p>
+        <ol><li>Open <strong>File → Preferences</strong> (on a Mac: <strong>Arduino IDE → Settings</strong>).</li>
+        <li>Set <strong>Sketchbook location</strong> to the <code>robo-rover</code> folder.</li>
+        <li>Click <strong>OK</strong>, then close and reopen the Arduino IDE.</li></ol>
+        <p>Now <strong>File → Sketchbook</strong> lists every project.</p>` },
+      { title: "Install the libraries", html: `
+        <p>Libraries are ready-made code. Click the <strong>Library Manager</strong> icon (third on the left), search each name below and click <strong>Install</strong>. If it asks to install extra libraries too, choose <strong>Install all</strong>.</p>
+        <ul><li><code>Adafruit SSD1306</code> for the OLED screen</li>
+        <li><code>MFRC522</code> for the RFID reader</li>
+        <li><code>Keypad</code> by Mark Stanley</li>
+        <li><code>ArduinoGraphics</code> for text on the LED matrix</li>
+        <li><code>Servo</code> for the servo motor</li></ul>` },
+      { title: "Check everything works", html: `
+        <ol><li>Plug the board into the laptop with the USB-C cable. A small light turns on.</li>
+        <li>At the top of the IDE, pick <strong>Arduino UNO R4 WiFi</strong> from the board list.</li>
+        <li>That's it. Project 01 is your first real upload.</li></ol>
+        <p class="note">If the board doesn't show up, try a different USB-C cable. Some cables can only charge.</p>` }
+    ],
+    doneWhen: "The IDE shows 'Arduino UNO R4 WiFi' at the top while the board is plugged in."
+  },
+  {
+    id: "safety", level: "start", num: "B", title: "Safety rules", time: "10 min", diff: 1,
+    goal: "Learn the few rules that keep you, the batteries and the boards safe.",
+    bigIdea: "Electronics are safe when you respect three things: batteries, wiring and moving parts.",
+    words: ["5V / GND"],
+    parts: ["battery", "charger"],
+    steps: [
+      { title: "Batteries", html: `
+        <ul><li>Charge the cells only in the <strong>charger</strong>, on a hard surface such as a table or tile floor. Never on a bed or sofa, and never overnight.</li>
+        <li>Match <strong>+</strong> to <strong>+</strong>. A cell put in backwards can get very hot.</li>
+        <li><strong>Switch the holder OFF</strong> as soon as you stop playing. Our cells have no protection circuit, and running them completely flat damages them.</li>
+        <li>If a cell is dented, swollen, has a torn wrapper or gets hot, stop and tell a grown-up.</li>
+        <li>Never let metal (wires, coins, tools) touch both ends of a cell at once.</li></ul>` },
+      { title: "Wiring", html: `
+        <ul><li><strong>Unplug the USB and switch the battery off before changing any wire.</strong></li>
+        <li>All the GNDs must be joined together: board, motor drivers and both batteries. A missing GND is the number one reason robots act strangely.</li>
+        <li>The RFID reader runs on <strong>3.3V</strong>, not 5V.</li>
+        <li>Never connect 5V straight to GND.</li></ul>` },
+      { title: "Moving robot", html: `
+        <ul><li>The first time you test motors, put the rover <strong>on a box</strong> so the tracks spin in the air.</li>
+        <li>Keep fingers away from the tracks and the claw while it moves.</li>
+        <li>Play on the floor, not on a table it could drive off.</li></ul>` }
+    ],
+    doneWhen: "You can explain the three battery rules to someone else."
+  },
+
+  // ------------------------------------------------------------- DESK
+  {
+    id: "01", level: "desk", num: "01", title: "Hello, LED matrix", time: "10 min", diff: 1,
+    folder: "projects/level-1-desk/01-hello-matrix",
+    goal: "Make your name scroll across the board's built-in lights.",
+    bigIdea: "Code travels from your laptop into the board, and then the board runs it all by itself.",
+    words: ["Sketch", "Upload", "setup()", "loop()"],
+    parts: ["unoR4", "usbc"],
+    wiring: [],
+    noWiring: "No wires today! The LED matrix is built into the board.",
+    explain: [
+      "The two #include lines borrow ready-made code (libraries) for drawing text.",
+      "MESSAGE holds the words to show.",
+      "setup() switches the LED matrix on, once.",
+      "loop() scrolls the message, over and over, forever."
+    ],
+    change: [["MESSAGE", "Put your own name between the quotes."]],
+    doneWhen: "Your name scrolls across the LED matrix.",
+    expect: "Board is alive! Look at the LED matrix.",
+    tips: [
+      ["The upload button does nothing / no port", "Try another USB-C cable and pick the port again under Tools → Port."],
+      ["Error: ArduinoGraphics.h: No such file", "Install the ArduinoGraphics library (Setup, step 4)."]
+    ],
+    challenge: ["Make it scroll faster: change textScrollSpeed(60) to 30.", "Show your best friend's name too."]
+  },
+  {
+    id: "02", level: "desk", num: "02", title: "OLED screen", time: "15 min", diff: 1,
+    folder: "projects/level-1-desk/02-oled-hello",
+    goal: "Show words and a seconds counter on the tiny screen.",
+    bigIdea: "Some parts talk to the board in a language called I2C, using just two wires.",
+    words: ["I2C", "Address", "5V / GND"],
+    parts: ["unoR4", "oled", "jumpers"],
+    wiring: [{ label: "OLED screen", part: "oled", conns: [
+      ["GND", "GND", "black"], ["VCC", "5V", "red"], ["SCL", "SCL", "yellow"], ["SDA", "SDA", "green"]] }],
+    wireNote: "SCL and SDA are the two pins at the top-left of the board, next to AREF.",
+    explain: [
+      "Adafruit_SSD1306 is a library that knows how to draw on this screen.",
+      "display.begin(..., 0x3C) says hello to the screen at its address, 0x3C.",
+      "Each time round loop(), we clear the screen, write the words, then show it with display.display().",
+      "millis() / 1000 is how many seconds since the board woke up."
+    ],
+    change: [["\"ROVER\"", "Change it to your rover's name (short names fit best)."]],
+    doneWhen: "The screen shows ROVER and the seconds counting up.",
+    expect: "(nothing, unless the screen isn't found)",
+    tips: [
+      ["Serial Monitor says 'OLED not found'", "SDA and SCL are probably swapped. Swap the two wires."],
+      ["Still black", "Some screens use address 0x3D. Change 0x3C to 0x3D in the code."]
+    ],
+    challenge: ["Draw a smiley face with display.drawCircle().", "Show a countdown from 10 to 0."]
+  },
+  {
+    id: "03", level: "desk", num: "03", title: "Distance meter", time: "20 min", diff: 2,
+    folder: "projects/level-1-desk/03-distance-meter",
+    goal: "Measure distance with sound and show it on the screen.",
+    bigIdea: "Sensors turn the real world into numbers that a program can use.",
+    words: ["Pin", "Serial Monitor"],
+    parts: ["unoR4", "hcsr04", "oled", "breadboard", "jumpers"],
+    wiring: [
+      { label: "Ultrasonic sensor", part: "hcsr04", conns: [
+        ["VCC", "5V", "red"], ["Trig", "D2", "yellow"], ["Echo", "D3", "green"], ["GND", "GND", "black"]] },
+      { label: "OLED screen", part: "oled", conns: [
+        ["GND", "GND", "black"], ["VCC", "5V", "red"], ["SCL", "SCL", "blue"], ["SDA", "SDA", "purple"]] }
+    ],
+    wireNote: "Both parts need 5V and GND. Use the breadboard's red (+) and blue (−) lines to share them.",
+    explain: [
+      "readCm() makes the sensor shout (Trig goes HIGH for 10 microseconds).",
+      "pulseIn() times how long the echo takes to come back.",
+      "Dividing that time by 58 turns it into centimetres.",
+      "The bar at the bottom of the screen grows as things get closer."
+    ],
+    change: [],
+    doneWhen: "It shows the right distance to a wall. Check it with a ruler!",
+    expect: "Distance: 42 cm\nDistance: 41 cm",
+    tips: [
+      ["Always shows ---", "Trig and Echo are swapped, or the sensor isn't getting 5V."],
+      ["Numbers jump around", "Point it at a flat, hard surface. Soft things swallow the sound."]
+    ],
+    challenge: ["Parking sensor: buzzer + on D8, and beep faster as things get closer: tone(8, 1000, 50)."],
+    protip: "This exact code becomes the rover's eyes in project 16."
+  },
+  {
+    id: "04", level: "desk", num: "04", title: "RFID reader", time: "20 min", diff: 2,
+    folder: "projects/level-1-desk/04-rfid-reader",
+    goal: "Read the secret ID number of your card and key-tag.",
+    bigIdea: "Every RFID card has its own unique ID, like a fingerprint.",
+    words: ["SPI", "UID", "HEX"],
+    parts: ["unoR4", "rc522", "jumpers"],
+    wiring: [{ label: "RFID reader", part: "rc522", conns: [
+      ["SDA", "D10", "yellow"], ["SCK", "D13", "green"], ["MOSI", "D11", "blue"], ["MISO", "D12", "purple"],
+      ["RST", "D9", "white"], ["GND", "GND", "black"], ["3.3V", "3.3V", "orange"]] }],
+    wireNote: "Use 3.3V, NOT 5V. Leave the IRQ pin unconnected.",
+    explain: [
+      "SPI.begin() starts the 4-wire language the reader uses.",
+      "PICC_IsNewCardPresent() asks: is a card close by?",
+      "The for-loop prints each byte of the card's ID in HEX.",
+      "PICC_HaltA() tells the card to be quiet until it's taken away."
+    ],
+    change: [],
+    doneWhen: "You've written the IDs of both your card and your key-tag in a notebook.",
+    expect: "Hold a card or key-tag near the reader...\nCard ID: 93 4F 2A 1C",
+    tips: [
+      ["Nothing happens", "Check all 7 wires. Hold the card flat, about 1 cm from the reader."],
+      ["Garbled text", "Set the Serial Monitor speed to 115200."]
+    ],
+    challenge: ["Print 'Welcome, <your name>!' when YOUR card is scanned, and 'Access denied' for any other card."]
+  },
+  {
+    id: "05", level: "desk", num: "05", title: "Keypad safe", time: "30 min", diff: 2,
+    folder: "projects/level-1-desk/05-keypad-safe",
+    goal: "Type a secret PIN to open a servo latch. A wrong PIN gets an angry beep.",
+    bigIdea: "Programs make decisions with if / else.",
+    words: ["if / else", "Servo angle"],
+    parts: ["unoR4", "keypad", "servo", "buzzer", "breadboard", "jumpers"],
+    wiring: [
+      { label: "Keypad (keys facing you, left to right)", part: "keypad", conns: [
+        ["Row 1", "D9", "brown"], ["Row 2", "D8", "red"], ["Row 3", "D7", "orange"], ["Row 4", "D6", "yellow"],
+        ["Col 1", "D5", "green"], ["Col 2", "D4", "blue"], ["Col 3", "D3", "purple"], ["Col 4", "D2", "white"]] },
+      { label: "Servo latch", part: "servo", conns: [
+        ["Brown", "GND", "black"], ["Red", "5V", "red"], ["Orange", "A0", "orange"]] },
+      { label: "Buzzer", part: "buzzer", conns: [["+", "A1", "yellow"], ["−", "GND", "black"]] }
+    ],
+    explain: [
+      "SECRET_PIN is the code that opens the safe.",
+      "keypad.getKey() tells us which key was pressed, if any.",
+      "if the key is #, we compare what you typed with SECRET_PIN.",
+      "Correct → latch.write(90) turns the servo to open. Wrong → a long beep."
+    ],
+    change: [["SECRET_PIN", "Choose your own secret code (digits only)."]],
+    doneWhen: "The right PIN opens the latch, and a wrong PIN makes the angry beep.",
+    expect: "Safe is LOCKED. Type the PIN and press #\n****Correct! Opening...",
+    tips: [
+      ["Wrong keys appear", "The ribbon is plugged in backwards. Flip all 8 wires around."],
+      ["The board resets when the servo moves", "Use a good USB cable, or power the servo from the breadboard's 5V line."]
+    ],
+    challenge: ["After 3 wrong tries, lock the keypad for 30 seconds.", "Build a cardboard box around it: a real safe!"]
+  },
+  {
+    id: "06", level: "desk", num: "06", title: "Room intruder alarm", time: "20 min", diff: 1,
+    folder: "projects/level-1-desk/06-pir-room-alarm",
+    goal: "Sound an alarm and flash a warning when someone walks into your room.",
+    bigIdea: "Sensors can keep watch while you're away.",
+    words: ["HIGH / LOW"],
+    parts: ["unoR4", "pir", "buzzer", "jumpers"],
+    wiring: [
+      { label: "PIR sensor", part: "pir", conns: [["VCC", "5V", "red"], ["OUT", "D2", "yellow"], ["GND", "GND", "black"]] },
+      { label: "Buzzer", part: "buzzer", conns: [["+", "D8", "green"], ["−", "GND", "black"]] }
+    ],
+    explain: [
+      "alertFrame is a picture of a big '!' drawn with 1s (LED on) and 0s (LED off).",
+      "setup() waits 30 seconds so the PIR can settle.",
+      "When the PIR says HIGH, we flash the '!' and beep 5 times."
+    ],
+    change: [],
+    doneWhen: "It catches someone walking into your room.",
+    expect: "Warming up the PIR sensor (30 s)...\nAlarm ARMED.\nINTRUDER!",
+    tips: [["It goes off all the time", "Turn the sensitivity knob down, and keep it away from heaters and sunny windows."]],
+    challenge: ["Combine with project 04: the alarm stays quiet if YOUR card was scanned first."]
+  },
+
+  // ------------------------------------------------------------- ROVER
+  {
+    id: "10", level: "rover", num: "10", title: "Explore the excavator", time: "1–2 hours", diff: 1,
+    goal: "Build the excavator, play with it, then find out which wire moves which motor.",
+    bigIdea: "A DC motor changes direction when you swap its two wires.",
+    words: ["5V / GND"],
+    parts: ["excavator"],
+    steps: [
+      { title: "Build it and play", html: `
+        <p>Build the excavator exactly as its own manual says, and drive it with its remote. Get to know it: how fast it is, how far the arm reaches, what the claw can grab.</p>
+        <p class="note">Take your time. Knowing your machine well makes the next projects much easier.</p>` },
+      { title: "Photograph and label", html: `
+        <ol><li>Take a clear photo of how the wires plug into the excavator's control box. <strong>Keep the box</strong>, so you can always switch back.</li>
+        <li>Put a strip of tape on each motor's wire pair and write its job: <code>LEFT TRACK</code>, <code>RIGHT TRACK</code>, <code>BASE</code>, <code>BOOM</code>, <code>CLAW</code>.</li>
+        <li>If there's one more motor (the stick), label it <code>STICK</code>.</li></ol>` },
+      { title: "The battery test (with a grown-up)", html: `
+        <ol><li>Unplug one motor from the control box.</li>
+        <li>Touch its two wires to the excavator battery's + and − for <strong>one second</strong>. Note which way it moves.</li>
+        <li>Swap the two wires and touch again. It moves the other way!</li></ol>
+        <p>That swap is exactly what the L298N motor driver will do for us electronically, so the Arduino can pick the direction.</p>
+        <p class="note">Found a 4th arm motor? Leave it unplugged for now. All the board's pins are already used.</p>` }
+    ],
+    doneWhen: "Every motor wire is labelled, and you know which way each one turns."
+  },
+  {
+    id: "11", level: "rover", num: "11", title: "Track test", time: "45 min", diff: 2,
+    folder: "projects/level-2-rover/11-track-test",
+    goal: "Connect the tracks to the brain and check they turn the right way.",
+    bigIdea: "A motor driver is a remote-controlled switch for big currents.",
+    words: ["H-bridge", "PWM", "Common ground"],
+    parts: ["unoR4", "l298n", "excavator", "battery", "jumpers"],
+    wiring: [
+      { label: "L298N #1 (tracks)", part: "l298n", conns: [
+        ["IN1", "D4", "yellow"], ["ENA", "D5", "orange"], ["ENB", "D6", "purple"], ["IN2", "D7", "green"],
+        ["IN3", "D8", "blue"], ["IN4", "D9", "white"], ["GND", "GND", "black"]] },
+      { label: "L298N #1 power and motors", part: "l298n", target: "Excavator", conns: [
+        ["+12V", "Battery +", "red"], ["GND", "Battery −", "black"],
+        ["OUT1 + OUT2", "Left track motor", "green"], ["OUT3 + OUT4", "Right track motor", "blue"]] },
+      { label: "Brain power", part: "battery", conns: [["Red wire (+)", "VIN", "red"], ["Black wire (−)", "GND", "black"]] }
+    ],
+    wireNote: "Pull the two little jumper caps off ENA and ENB first. Keep the 5V jumper cap ON.",
+    explain: [
+      "#include <RoverKit.h> loads our rover helper. It knows every pin.",
+      "rover.tracks.forward(180) drives both tracks forward at speed 180 (out of 255).",
+      "spinLeft() runs the left track backwards and the right one forwards, so the rover turns on the spot.",
+      "step() prints what should happen, waits 1.5 seconds, then stops."
+    ],
+    change: [["setReversed", "If a track goes the wrong way, remove the // in front of its setReversed(true) line."]],
+    doneWhen: "With the rover on a box: forward really is forward, and spin-left really turns left.",
+    expect: "FORWARD (both tracks push the rover ahead)\nBACKWARD\nSPIN LEFT (left back, right forward)",
+    tips: [
+      ["Motors hum but don't turn", "Charge the excavator battery, or raise the speed to 220."],
+      ["Board restarts when motors start", "A GND is missing. Every GND must be joined together."],
+      ["RoverKit.h: No such file", "Set the Sketchbook location to the robo-rover folder (Setup, step 3)."]
+    ],
+    challenge: ["Drive in a square: forward, turn, forward, turn...", "Find the speed number that turns exactly 90°."],
+    protip: "Every rover project uses RoverKit, so a fix here (like setReversed) needs to go into each rover sketch."
+  },
+  {
+    id: "12", level: "rover", num: "12", title: "Arm test", time: "45 min", diff: 2,
+    folder: "projects/level-2-rover/12-arm-test",
+    goal: "Move the arm and the claw from your keyboard.",
+    bigIdea: "Without a position sensor, we move the arm in small steps of time.",
+    words: ["Pulse"],
+    parts: ["l298n", "excavator", "jumpers"],
+    wiring: [
+      { label: "L298N #2 (base + boom)", part: "l298n", conns: [
+        ["IN1", "D10", "yellow"], ["IN2", "D11", "green"], ["IN3", "D12", "blue"], ["IN4", "D13", "purple"], ["GND", "GND", "black"]] },
+      { label: "L298N #3 (claw)", part: "l298n", conns: [["IN1", "A0", "orange"], ["IN2", "A1", "white"], ["GND", "GND", "black"]] },
+      { label: "Arm motors", part: "l298n", target: "Excavator", conns: [
+        ["#2 OUT1 + OUT2", "Base motor", "yellow"], ["#2 OUT3 + OUT4", "Boom motor", "blue"],
+        ["#3 OUT1 + OUT2", "Claw motor", "orange"], ["#2, #3 +12V", "Battery +", "red"], ["#2, #3 GND", "Battery −", "black"]] }
+    ],
+    wireNote: "On L298N #2 and #3, leave the ENA and ENB jumper caps ON. The arm always runs at full power.",
+    explain: [
+      "Serial.read() reads one letter you typed in the Serial Monitor.",
+      "switch (c) picks what to do for each letter.",
+      "pulse(+1, 250) runs a motor one way for 250 milliseconds, then stops."
+    ],
+    change: [["PULSE_MS", "Bigger = each key press moves further."]],
+    doneWhen: "You can pick up a matchbox using only the keyboard.",
+    expect: "Arm test ready: q/a base, w/s boom, e/d claw, x stop\nboom up\nclaw close",
+    tips: [["A motor goes the opposite way", "Remove the // in front of its setReversed(true) line."]],
+    challenge: ["Count how many pulses lift the boom from bottom to top. Write it down!", "Make the 'r' key run a full pick-up move automatically."]
+  },
+  {
+    id: "13", level: "rover", num: "13", title: "Bluetooth drive", time: "30 min", diff: 3,
+    folder: "projects/level-2-rover/13-bluetooth-drive",
+    goal: "Drive the rover from an Android phone.",
+    bigIdea: "Wireless messages are just letters flying through the air.",
+    words: ["Voltage divider"],
+    parts: ["hc05", "resistor", "jumpers"],
+    wiring: [{ label: "HC-05 Bluetooth", part: "hc05", conns: [
+      ["VCC", "5V", "red"], ["GND", "GND", "black"], ["TXD", "D0 (RX)", "green"], ["RXD", "D1 via divider", "yellow"]] }],
+    wireNote: "The divider: D1 → 1 kΩ resistor → a breadboard row. That row → HC-05 RXD. The same row → two 1 kΩ resistors in a row → GND. This turns 5 V into about 3.3 V.",
+    explain: [
+      "Serial1 is the board's second serial port, on pins D0 and D1.",
+      "Each letter from the app runs one command: F = forward, S = stop...",
+      "Digits 0–9 set the speed."
+    ],
+    change: [["FAILSAFE_MS", "Set to 1000 if your app keeps sending while you hold a button. The rover then stops by itself if the phone disconnects."]],
+    doneWhen: "You can drive around a chair and back.",
+    expect: "Waiting for Bluetooth commands...\nFFFFSLLLS",
+    tips: [
+      ["Upload fails", "Unplug the wire on D0, upload, then plug it back in."],
+      ["The app can't connect", "Pair the HC-05 in Android's Bluetooth settings first (PIN 1234)."],
+      ["iPhone?", "iPhones can't talk to the HC-05. Use project 14 instead."]
+    ],
+    challenge: ["The app has spare buttons: make two of them turn the arm's base."]
+  },
+  {
+    id: "14", level: "rover", num: "14", title: "WiFi drive", time: "30 min", diff: 3,
+    folder: "projects/level-2-rover/14-wifi-drive",
+    goal: "Drive and use the arm from ANY phone's web browser.",
+    bigIdea: "The rover can make its own WiFi network and serve its own web page.",
+    words: ["Access point", "IP address"],
+    parts: ["unoR4"],
+    wiring: [],
+    noWiring: "No new wires. This uses the tracks and arm you wired in projects 11 and 12.",
+    explain: [
+      "WiFi.beginAP() creates a WiFi network called RoboRover.",
+      "PAGE is the web page your phone shows, written in HTML.",
+      "When you hold a button, the phone sends a letter 5 times a second.",
+      "If no letter arrives for 0.6 seconds, the rover stops by itself (the failsafe)."
+    ],
+    change: [["AP_PASS", "Choose your own WiFi password (8 characters or more)."]],
+    doneWhen: "You drive, lift and grab using only your phone.",
+    expect: "Join WiFi 'RoboRover' and open http://192.168.4.1",
+    tips: [
+      ["The page won't open", "Type http://192.168.4.1 exactly. Turn off mobile data for a moment."],
+      ["Can't see the RoboRover WiFi", "Wait 10 seconds after switching on, then look again."]
+    ],
+    challenge: ["Change the button colours in PAGE.", "Add a 'Dance' button that runs a little dance routine."]
+  },
+  {
+    id: "15", level: "rover", num: "15", title: "Line follower", time: "45 min", diff: 3,
+    folder: "projects/level-2-rover/15-line-follower",
+    goal: "The rover follows a black tape line all by itself.",
+    bigIdea: "Robots can do clever things by following simple rules very fast.",
+    words: ["Calibrate", "Autonomous"],
+    parts: ["tcrt", "tape", "jumpers"],
+    wiring: [
+      { label: "Left IR sensor", part: "tcrt", conns: [["VCC", "5V", "red"], ["GND", "GND", "black"], ["D0", "A2", "yellow"]] },
+      { label: "Right IR sensor", part: "tcrt", conns: [["VCC", "5V", "red"], ["GND", "GND", "black"], ["D0", "A3", "green"]] }
+    ],
+    wireNote: "Mount both sensors at the front, pointing down, about 1 cm above the floor and 3 cm apart. The tape runs between them.",
+    explain: [
+      "Neither sensor sees black → the line is between them → go straight.",
+      "Left sensor sees black → the line drifted left → turn left.",
+      "Right sensor sees black → turn right.",
+      "Both see black → the finish line → stop."
+    ],
+    change: [["TEST_SENSORS", "Leave it true while tuning the sensors. Change it to false to drive."], ["SPEED", "Start slow (150). Go faster once it works."]],
+    doneWhen: "It finishes one whole lap without help.",
+    expect: "Sensor test mode\nleft: floor   right: floor\nleft: LINE    right: floor",
+    tips: [
+      ["Shows LINE on the white floor", "Turn the blue knob, or change IR_ON_LINE to LOW in RoverKit.h."],
+      ["Spins in circles", "Left and right sensors are swapped. Swap A2 and A3."]
+    ],
+    challenge: ["Stop when something blocks the line (add the ultrasonic sensor!)."]
+  },
+  {
+    id: "16", level: "rover", num: "16", title: "Obstacle avoider", time: "30 min", diff: 2,
+    folder: "projects/level-2-rover/16-obstacle-avoider",
+    goal: "The rover explores the room by itself and never crashes.",
+    bigIdea: "Sense → think → act, again and again. That loop is how every robot works.",
+    words: ["Autonomous"],
+    parts: ["hcsr04", "jumpers"],
+    wiring: [{ label: "Ultrasonic sensor (front of rover)", part: "hcsr04", conns: [
+      ["VCC", "5V", "red"], ["Trig", "D2", "yellow"], ["Echo", "D3", "green"], ["GND", "GND", "black"]] }],
+    explain: [
+      "rover.distanceCm() measures how far the nearest wall is.",
+      "Further than SAFE_CM → drive forward.",
+      "Closer → stop, reverse, spin a random way, then try again."
+    ],
+    change: [["SAFE_CM", "How close is too close? Try 20–40."]],
+    doneWhen: "It explores the room for 2 minutes without bumping into anything.",
+    expect: "Exploring in 3 seconds...\n87 cm\n24 cm",
+    tips: [["It crashes into chair legs", "Thin things are hard to see. Raise SAFE_CM or slow down."]],
+    challenge: ["Look both ways before turning, and choose the clearer side."]
+  },
+  {
+    id: "17", level: "rover", num: "17", title: "Camera eye", time: "1 hour", diff: 3,
+    goal: "Stream live video from the rover to your phone.",
+    bigIdea: "A robot can have more than one brain, each doing its own job.",
+    words: ["IP address"],
+    parts: ["esp32cam"],
+    steps: [
+      { title: "Teach the IDE about the ESP32", html: `
+        <ol><li>Open <strong>Settings</strong> and paste this into <strong>Additional boards manager URLs</strong>:<br><code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code></li>
+        <li>Open the <strong>Boards Manager</strong>, search <code>esp32</code> and install <strong>esp32 by Espressif Systems</strong>.</li>
+        <li>Push the camera board onto the programmer board and plug it in with a micro-USB cable.</li>
+        <li>Pick the board <strong>AI Thinker ESP32-CAM</strong>.</li></ol>` },
+      { title: "Upload the camera code", html: `
+        <ol><li>Open <strong>File → Examples → ESP32 → Camera → CameraWebServer</strong>.</li>
+        <li>Make sure only the line <code>#define CAMERA_MODEL_AI_THINKER</code> has no <code>//</code> in front. Put <code>//</code> in front of every other <code>CAMERA_MODEL</code> line.</li>
+        <li>Type your home WiFi name and password into <code>ssid</code> and <code>password</code>.</li>
+        <li>Upload. Open the Serial Monitor at 115200 and press the <strong>RST</strong> button.</li>
+        <li>It prints an address like <code>http://192.168.1.23</code>. Open it on your phone (on the same home WiFi) and press <strong>Start Stream</strong>.</li></ol>
+        <p class="note">Upload fails? Hold the IO0 button, press RST, let go of IO0, and upload again.</p>` },
+      { title: "Put it on the rover", html: `
+        <ol><li>Take the camera off the programmer board.</li>
+        <li>Wire camera <strong>5V</strong> → board <strong>5V</strong>, and <strong>GND</strong> → <strong>GND</strong>.</li>
+        <li>Fix it at the front, facing forward. Double-sided tape works well.</li></ol>
+        <p class="note">The camera joins your home WiFi, but project 14 makes its own RoboRover WiFi. Making both use the same network is a great challenge. Hint: WiFi.begin(ssid, pass).</p>` }
+    ],
+    doneWhen: "You can drive the rover using only the video on your phone.",
+    challenge: ["Put the camera on the SG90 servo so it can look around."]
+  },
+
+  // ------------------------------------------------------------- YOU
+  {
+    id: "make", level: "you", num: "20+", title: "Make your own project", time: "your call", diff: 2,
+    goal: "Turn your own idea into a new project, and add it to this tutorial.",
+    bigIdea: "Engineers don't only follow instructions. They write new ones.",
+    words: ["Sketch", "Library"],
+    parts: [],
+    steps: [
+      { title: "Pick an idea", html: `
+        <p>Start small. Here are some ideas, easiest first:</p>
+        <ul><li>Parking sensor that beeps faster as walls get closer</li>
+        <li>RFID ignition key: the rover only drives after your card is scanned</li>
+        <li>OLED dashboard showing distance and speed</li>
+        <li>"Look both ways" obstacle avoider with the servo</li>
+        <li>Record and replay arm moves</li>
+        <li>Night patrol: the PIR spots movement, the rover drives there</li>
+        <li>Tilt-to-drive with the GY-6500 motion sensor</li></ul>` },
+      { title: "Create the sketch", html: `
+        <ol><li>Copy the folder <code>projects/template</code>.</li>
+        <li>Paste it into a level folder, and rename both the folder and the <code>.ino</code> file inside to the same name, for example <code>projects/level-3-ideas/20-parking-sensor/20-parking-sensor.ino</code>.</li>
+        <li>Fill in the comment box at the top: goal, parts, wiring.</li>
+        <li>Rover projects start with <code>#include &lt;RoverKit.h&gt;</code> and never type motor pin numbers themselves.</li></ol>` },
+      { title: "Add it to this tutorial", html: `
+        <ol><li>Open <code>tutorial/src/data.js</code>.</li>
+        <li>Copy a whole project entry (from <code>{</code> to <code>},</code>), paste it near the end, and change the words.</li>
+        <li>Run <code>python3 tutorial/build.py</code> in the robo-rover folder.</li>
+        <li>Refresh the tutorial page. Your project is on the map!</li></ol>` }
+    ],
+    doneWhen: "Your own project shows up on the project map."
+  }
+];
+
+// ---------------------------------------------------------------------
+// SHOPPING LIST - prices from robu.in search snapshots; check live.
+// ---------------------------------------------------------------------
+const SHOP = {
+  kits: [
+    ["ELEGOO UNO R4 WiFi starter kit", "US (friend)", "$46", "The brain + every desk part + lesson PDFs"],
+    ["Tracked excavator kit", "US (friend)", "$64", "Metal body, tracks, arm, claw, motors, battery"]
+  ],
+  robu: [
+    ["ESP32-CAM with OV2640 camera", 1, "₹472–799"],
+    ["ESP32-CAM-MB USB programmer", 1, "₹119"],
+    ["HC-05 Bluetooth module", 1, "≈ ₹250"],
+    ["L298N motor driver", 3, "₹393"],
+    ["TCRT5000 IR line sensor", 2, "₹68"],
+    ["2 × 18650 holder with switch", 1, "₹59"],
+    ["2-slot 18650 charger", 1, "₹331"]
+  ],
+  cells: [["18650 cells, 2500 mAh, BIS-marked (or Molicel P26A / Samsung 25R)", 2, "≈ ₹500–1,180"]],
+  spares: [
+    ["Female–female jumper wires, 20 cm (40)", 2, "₹49 each", "Every module has pins, so the rover needs lots of these."],
+    ["Male–female jumper wires, 20 cm (40)", 1, "≈ ₹49", "From breadboard holes to module pins."],
+    ["Mini 170-hole breadboard", 2, "≈ ₹40 each", "Stick one on the rover as a 5V / GND sharing hub."],
+    ["Digital multimeter (DT830D or similar)", 1, "≈ ₹250–350", "The best debugging tool: checks battery voltage and finds broken wires."],
+    ["Spare HC-SR04 ultrasonic sensor", 1, "≈ ₹60–80", "The front sensor takes the crashes."],
+    ["Spare SG90 servo", 1, "₹83–99", "Plastic gears strip if forced."],
+    ["Spare L298N motor driver", 1, "₹131", "If one burns out, the rover keeps going."],
+    ["Spare TCRT5000 line sensor", 1, "₹34", "Cheap and easy to snap off."],
+    ["2.1 mm DC plug with wires", 1, "≈ ₹20–30", "Battery holder → the board's round power socket. No loose wires in VIN."],
+    ["Zip ties (100) + double-sided foam tape", 1, "≈ ₹120", "To mount the boards and tidy the wires on the rover."],
+    ["Heat-shrink tubing assortment", 1, "≈ ₹100", "Covers bare joints so nothing shorts."],
+    ["Precision screwdriver set", 1, "≈ ₹150–250", "For the L298N's screw terminals."]
+  ]
+};
+
+</script>
+<script>
+// =====================================================================
+//  Robo Rover tutorial - ILLUSTRATIONS
+//  One simple drawing per part (viewBox 160 x 100). The colours are
+//  the parts' real colours, so a kid can match picture to part.
+// =====================================================================
+const pins = (x, y, n, gap = 8, c = "#c9b458") =>
+  Array.from({ length: n }, (_, i) => `<rect x="${x + i * gap}" y="${y}" width="4" height="9" rx="1" fill="${c}"/>`).join("");
+const holes = (x, y, cols, rows, gap = 7, c = "#9aa3ad") =>
+  Array.from({ length: cols * rows }, (_, i) =>
+    `<rect x="${x + (i % cols) * gap}" y="${y + Math.floor(i / cols) * gap}" width="3" height="3" fill="${c}"/>`).join("");
+
+const ART = {
+  unoR4: `<rect x="14" y="14" width="132" height="76" rx="6" fill="#1d2126"/>
+    <rect x="6" y="24" width="18" height="16" rx="3" fill="#b8bec6"/>
+    <rect x="6" y="62" width="16" height="20" rx="2" fill="#2d3238"/>
+    <rect x="40" y="16" width="100" height="7" rx="1" fill="#0d0f12"/>${pins(43, 15, 12, 8, "#c9b458")}
+    <rect x="58" y="82" width="82" height="7" rx="1" fill="#0d0f12"/>
+    <rect x="30" y="34" width="30" height="24" rx="2" fill="#c7ccd2"/><rect x="33" y="37" width="24" height="18" fill="#aeb4bb"/>
+    ${Array.from({ length: 48 }, (_, i) => `<rect x="${72 + (i % 12) * 5.6}" y="${36 + Math.floor(i / 12) * 8}" width="3.4" height="3.4" fill="${[3, 8, 14, 15, 20, 21, 26, 27, 33, 38].includes(i) ? "#ff4d3d" : "#3a3f46"}"/>`).join("")}
+    <text x="80" y="76" font-size="9" font-family="monospace" fill="#e9ecef" text-anchor="middle">UNO R4 WiFi</text>`,
+  usbc: `<path d="M30 50 C60 10, 100 90, 130 50" stroke="#2b2f35" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="8" y="42" width="26" height="16" rx="4" fill="#3a3f46"/><rect x="2" y="46" width="8" height="8" rx="2" fill="#c7ccd2"/>
+    <rect x="126" y="42" width="26" height="16" rx="4" fill="#3a3f46"/><rect x="150" y="45" width="6" height="10" rx="1" fill="#c7ccd2"/>`,
+  breadboard: `<rect x="8" y="16" width="144" height="68" rx="5" fill="#f4f4ef" stroke="#cfd3cc"/>
+    <rect x="14" y="21" width="132" height="2" fill="#d33"/><rect x="14" y="77" width="132" height="2" fill="#2f6fd6"/>
+    ${holes(16, 27, 19, 2)}${holes(16, 44, 19, 2)}${holes(16, 62, 19, 2)}<rect x="12" y="55" width="136" height="3" fill="#e2e4de"/>`,
+  jumpers: `<path d="M20 25 C70 25, 80 75, 140 75" stroke="#d7263d" stroke-width="5" fill="none"/>
+    <path d="M20 50 C70 50, 80 50, 140 50" stroke="#2e9e4f" stroke-width="5" fill="none"/>
+    <path d="M20 75 C70 75, 80 25, 140 25" stroke="#2f6fd6" stroke-width="5" fill="none"/>
+    ${[25, 50, 75].map(y => `<rect x="8" y="${y - 5}" width="14" height="10" rx="1" fill="#16181b"/><rect x="138" y="${y - 5}" width="14" height="10" rx="1" fill="#16181b"/>`).join("")}`,
+  oled: `<rect x="34" y="12" width="92" height="80" rx="5" fill="#1d4f9c"/>${pins(60, 4, 4, 11)}
+    ${["GND", "VCC", "SCL", "SDA"].map((t, i) => `<text x="${62 + i * 11}" y="22" font-size="5" fill="#fff" text-anchor="middle" font-family="monospace">${t}</text>`).join("")}
+    <rect x="40" y="28" width="80" height="52" rx="2" fill="#0a0d12"/>
+    <text x="80" y="52" font-size="13" font-family="monospace" fill="#7fe0ff" text-anchor="middle" font-weight="bold">ROVER</text>
+    <rect x="48" y="62" width="44" height="5" fill="#7fe0ff"/>`,
+  hcsr04: `<rect x="10" y="20" width="140" height="56" rx="5" fill="#1f5fb8"/>
+    ${[48, 112].map(x => `<circle cx="${x}" cy="46" r="22" fill="#c7ccd2"/><circle cx="${x}" cy="46" r="16" fill="#2b2f35"/><circle cx="${x}" cy="46" r="11" fill="#4a5059"/>`).join("")}
+    <rect x="72" y="28" width="16" height="10" rx="2" fill="#c7ccd2"/>${pins(66, 76, 4, 8)}`,
+  rc522: `<rect x="12" y="8" width="96" height="84" rx="5" fill="#1f5fb8"/>
+    <rect x="22" y="18" width="70" height="56" rx="10" fill="none" stroke="#d9a441" stroke-width="3"/>
+    <rect x="30" y="26" width="54" height="40" rx="7" fill="none" stroke="#d9a441" stroke-width="2"/>${pins(24, 88, 8, 9)}
+    <circle cx="132" cy="44" r="20" fill="#2f6fd6"/><circle cx="132" cy="44" r="8" fill="#1d4f9c"/><circle cx="132" cy="26" r="4" fill="none" stroke="#9aa3ad" stroke-width="2"/>`,
+  keypad: `<rect x="30" y="4" width="100" height="78" rx="5" fill="#15171a"/>
+    ${Array.from({ length: 16 }, (_, i) => `<rect x="${38 + (i % 4) * 22}" y="${10 + Math.floor(i / 4) * 18}" width="18" height="14" rx="2" fill="${i % 4 === 3 ? "#d7263d" : "#2f6fd6"}"/>`).join("")}
+    <rect x="62" y="82" width="36" height="16" fill="#c9b2e6"/>`,
+  servo: `<rect x="40" y="34" width="80" height="44" rx="4" fill="#2f6fd6"/><rect x="28" y="42" width="104" height="8" rx="2" fill="#2f6fd6"/>
+    <circle cx="62" cy="34" r="12" fill="#e9ecef"/><rect x="30" y="29" width="64" height="10" rx="5" fill="#f8f9fa"/>
+    <path d="M120 66 C140 66, 140 90, 156 90" stroke="#8b5a2b" stroke-width="3" fill="none"/>
+    <path d="M120 70 C138 70, 138 94, 156 94" stroke="#d7263d" stroke-width="3" fill="none"/>
+    <path d="M120 74 C136 74, 136 98, 156 98" stroke="#f08a24" stroke-width="3" fill="none"/>`,
+  buzzer: `<circle cx="80" cy="46" r="34" fill="#16181b"/><circle cx="80" cy="46" r="6" fill="#3a3f46"/>
+    <text x="104" y="26" font-size="14" fill="#e9ecef" font-family="monospace">+</text>
+    <rect x="68" y="80" width="3" height="18" fill="#9aa3ad"/><rect x="89" y="80" width="3" height="14" fill="#9aa3ad"/>`,
+  pir: `<rect x="22" y="40" width="116" height="52" rx="5" fill="#2e7d4f"/>
+    <path d="M40 60 A40 40 0 0 1 120 60 Z" fill="#f1f3f5"/>
+    <path d="M60 60 L70 26 M80 60 L80 20 M100 60 L90 26" stroke="#cfd4da" stroke-width="2"/>
+    <circle cx="38" cy="80" r="7" fill="#f08a24"/><circle cx="122" cy="80" r="7" fill="#f08a24"/>`,
+  joystick: `<rect x="34" y="14" width="92" height="72" rx="5" fill="#16181b"/><circle cx="80" cy="50" r="28" fill="#2b2f35"/>
+    <circle cx="80" cy="50" r="18" fill="#3a3f46"/>${pins(128, 32, 1)}${pins(128, 44, 1)}${pins(128, 56, 1)}`,
+  resistor: `<rect x="4" y="48" width="152" height="4" fill="#9aa3ad"/><rect x="46" y="38" width="68" height="24" rx="10" fill="#e2c799"/>
+    <rect x="58" y="38" width="6" height="24" fill="#8b5a2b"/><rect x="72" y="38" width="6" height="24" fill="#16181b"/>
+    <rect x="86" y="38" width="6" height="24" fill="#d7263d"/><rect x="100" y="38" width="5" height="24" fill="#c9a227"/>`,
+  excavator: `<rect x="16" y="66" width="104" height="22" rx="11" fill="#2b2f35"/>
+    ${[27, 49, 71, 93, 109].map(x => `<circle cx="${x}" cy="77" r="7" fill="#4a5059"/>`).join("")}
+    <rect x="24" y="44" width="80" height="24" rx="3" fill="#2f6fd6"/><rect x="64" y="34" width="10" height="14" fill="#1d4f9c"/>
+    <path d="M70 40 L112 12 L150 30" stroke="#2f6fd6" stroke-width="7" fill="none" stroke-linejoin="round"/>
+    <path d="M150 30 L156 46 M150 30 L142 46" stroke="#c7ccd2" stroke-width="4"/><circle cx="34" cy="56" r="5" fill="#8a4fd6"/>`,
+  l298n: `<rect x="18" y="12" width="124" height="80" rx="4" fill="#c7262f"/>
+    ${Array.from({ length: 8 }, (_, i) => `<rect x="${52 + i * 8}" y="16" width="5" height="40" rx="1" fill="#16181b"/>`).join("")}
+    <rect x="22" y="40" width="22" height="30" rx="2" fill="#2e9e4f"/><rect x="116" y="40" width="22" height="30" rx="2" fill="#2e9e4f"/>
+    <rect x="58" y="70" width="44" height="18" rx="2" fill="#2e9e4f"/>${pins(56, 60, 6, 8)}`,
+  hc05: `<rect x="26" y="18" width="108" height="56" rx="4" fill="#1f5fb8"/><rect x="40" y="24" width="80" height="44" rx="3" fill="#2e9e4f"/>
+    <path d="M100 30 h12 v6 h-12 v6 h12 v6 h-12" stroke="#d9a441" stroke-width="2" fill="none"/>${pins(54, 74, 6, 9)}`,
+  tcrt: `<rect x="20" y="30" width="120" height="40" rx="4" fill="#16181b"/><rect x="58" y="38" width="14" height="14" rx="2" fill="#2f6fd6"/>
+    <circle cx="65" cy="45" r="3" fill="#e9ecef"/><rect x="118" y="36" width="10" height="14" rx="2" fill="#2b2f35"/>
+    <rect x="128" y="50" width="10" height="14" rx="2" fill="#4a7fd6"/>${pins(24, 42, 1)}${pins(24, 54, 1)}${pins(34, 48, 1)}`,
+  esp32cam: `<rect x="44" y="8" width="72" height="54" rx="4" fill="#16181b"/><circle cx="80" cy="30" r="15" fill="#2b2f35"/>
+    <circle cx="80" cy="30" r="9" fill="#3d5a80"/><circle cx="76" cy="26" r="3" fill="#a9c7ef"/>
+    <rect x="40" y="62" width="80" height="30" rx="4" fill="#1f5fb8"/><rect x="72" y="84" width="16" height="10" rx="2" fill="#b8bec6"/>`,
+  battery: `<rect x="14" y="16" width="132" height="68" rx="6" fill="#1d2126"/>
+    <rect x="22" y="24" width="96" height="22" rx="11" fill="#e88fb4"/><rect x="22" y="54" width="96" height="22" rx="11" fill="#e88fb4"/>
+    <rect x="124" y="40" width="14" height="20" rx="2" fill="#3a3f46"/><rect x="128" y="43" width="6" height="7" fill="#e9ecef"/>
+    <path d="M146 30 h10" stroke="#d7263d" stroke-width="3"/><path d="M146 70 h10" stroke="#16181b" stroke-width="3"/>`,
+  charger: `<rect x="20" y="20" width="120" height="66" rx="8" fill="#2b2f35"/>
+    <rect x="32" y="30" width="40" height="46" rx="6" fill="#16181b"/><rect x="88" y="30" width="40" height="46" rx="6" fill="#16181b"/>
+    <circle cx="52" cy="16" r="4" fill="#2e9e4f"/><circle cx="108" cy="16" r="4" fill="#d7263d"/>`,
+  tape: `<circle cx="80" cy="50" r="36" fill="#16181b"/><circle cx="80" cy="50" r="18" fill="#e9ecef"/><circle cx="80" cy="50" r="18" fill="none" stroke="#9aa3ad"/>
+    <path d="M114 62 L156 80 L152 90 L108 72 Z" fill="#16181b"/>`
+};
+
+function art(id, cls = "art") {
+  return `<svg class="${cls}" viewBox="0 0 160 100" aria-hidden="true">${ART[id] || ""}</svg>`;
+}
+
+const HERO_ART = `<svg viewBox="0 0 320 220" class="hero-art" role="img" aria-label="Drawing of the finished rover: a tracked excavator with a claw, a camera and WiFi signals">
+  <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55">
+    <path d="M60 46 a26 26 0 0 1 36 0"/><path d="M50 36 a40 40 0 0 1 56 0"/></g>
+  <circle cx="78" cy="56" r="4" fill="currentColor" opacity=".7"/>
+  <rect x="30" y="140" width="200" height="46" rx="23" fill="#2b2f35"/>
+  ${[52, 92, 132, 172, 208].map(x => `<circle cx="${x}" cy="163" r="15" fill="#4a5059"/><circle cx="${x}" cy="163" r="6" fill="#2b2f35"/>`).join("")}
+  <rect x="46" y="96" width="156" height="48" rx="6" fill="#2f6fd6"/>
+  <rect x="56" y="104" width="44" height="30" rx="3" fill="#1d2126"/>
+  ${Array.from({ length: 12 }, (_, i) => `<rect x="${60 + (i % 6) * 6.4}" y="${110 + Math.floor(i / 6) * 9}" width="4" height="4" fill="${[1, 4, 7, 8, 9, 10].includes(i) ? "#ff4d3d" : "#3a3f46"}"/>`).join("")}
+  <rect x="110" y="104" width="22" height="14" rx="2" fill="#c7262f"/>
+  <circle cx="212" cy="112" r="11" fill="#16181b"/><circle cx="212" cy="112" r="6" fill="#3d5a80"/>
+  <path d="M150 104 L214 46 L286 82" stroke="#2f6fd6" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M286 82 L300 118 M286 82 L268 116" stroke="#c7ccd2" stroke-width="7" stroke-linecap="round"/>
+  <rect x="270" y="118" width="26" height="20" rx="3" fill="#f2b134"/>
+</svg>`;
+
+</script>
+<script>
+const CODE = {"projects/level-1-desk/01-hello-matrix": "// =====================================================================\n//  Project 01 - Hello, LED Matrix!\n//  Goal: prove your computer can talk to the board.\n//  Parts: just the UNO R4 WiFi board + USB-C cable. No wiring!\n//\n//  Try this next:\n//   * Change the message to your own name.\n//   * Change textScrollSpeed (smaller number = faster).\n// =====================================================================\n#include \"ArduinoGraphics.h\"      // must come BEFORE Arduino_LED_Matrix.h\n#include \"Arduino_LED_Matrix.h\"\n\nArduinoLEDMatrix matrix;\n\nconst char MESSAGE[] = \"   Hello Rover!   \";   // <-- put your name here\n\nvoid setup() {\n  Serial.begin(115200);\n  matrix.begin();\n  Serial.println(\"Board is alive! Look at the LED matrix.\");\n}\n\nvoid loop() {\n  matrix.beginDraw();\n  matrix.stroke(0xFFFFFFFF);\n  matrix.textScrollSpeed(60);\n  matrix.textFont(Font_5x7);\n  matrix.beginText(0, 1, 0xFFFFFF);\n  matrix.println(MESSAGE);\n  matrix.endText(SCROLL_LEFT);\n  matrix.endDraw();\n}\n", "projects/level-1-desk/02-oled-hello": "// =====================================================================\n//  Project 02 - OLED screen\n//  Goal: draw text on the little 0.96\" screen. This becomes the rover's\n//        dashboard later.\n//\n//  Wiring (OLED -> board):\n//    GND -> GND     VCC -> 5V     SCL -> SCL     SDA -> SDA\n//  (SCL / SDA are the two pins next to AREF, top-left of the board.)\n//\n//  Libraries needed: \"Adafruit SSD1306\" and \"Adafruit GFX Library\".\n// =====================================================================\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\nAdafruit_SSD1306 display(128, 64, &Wire, -1);\n\nvoid setup() {\n  Serial.begin(115200);\n  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {\n    Serial.println(\"OLED not found! Check the 4 wires (SDA/SCL swapped?).\");\n    while (true) {}\n  }\n}\n\nvoid loop() {\n  display.clearDisplay();\n  display.setTextColor(SSD1306_WHITE);\n\n  display.setTextSize(2);\n  display.setCursor(0, 0);\n  display.println(\"ROVER\");\n\n  display.setTextSize(1);\n  display.setCursor(0, 24);\n  display.println(\"Seconds awake:\");\n  display.setTextSize(2);\n  display.setCursor(0, 40);\n  display.println(millis() / 1000);\n\n  display.display();\n  delay(200);\n}\n", "projects/level-1-desk/03-distance-meter": "// =====================================================================\n//  Project 03 - Distance meter (the rover's \"eyes\")\n//  Goal: measure distance with sound and show it on the OLED.\n//\n//  Wiring:\n//    HC-SR04:  VCC -> 5V   GND -> GND   Trig -> D2   Echo -> D3\n//    OLED:     same as project 02\n//\n//  How it works: the sensor shouts a tiny \"ping\" you cannot hear and\n//  times how long the echo takes to come back. Sound travels about\n//  1 cm every 29 microseconds, and it has to go there AND back.\n//\n//  Try this next: make the buzzer beep faster as things get closer\n//  (buzzer + -> D8, buzzer - -> GND, then use tone(8, 1000, 50)).\n// =====================================================================\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\nconst int TRIG = 2;\nconst int ECHO = 3;\n\nAdafruit_SSD1306 display(128, 64, &Wire, -1);\n\nlong readCm() {\n  digitalWrite(TRIG, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n  unsigned long echo = pulseIn(ECHO, HIGH, 25000UL);  // give up after 25 ms\n  if (echo == 0) return -1;                           // nothing in range\n  return echo / 58;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(TRIG, OUTPUT);\n  pinMode(ECHO, INPUT);\n  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);\n}\n\nvoid loop() {\n  long cm = readCm();\n  Serial.print(\"Distance: \");\n  Serial.print(cm);\n  Serial.println(\" cm\");\n\n  display.clearDisplay();\n  display.setTextColor(SSD1306_WHITE);\n  display.setTextSize(1);\n  display.setCursor(0, 0);\n  display.println(\"Distance\");\n  display.setTextSize(3);\n  display.setCursor(0, 20);\n  if (cm < 0) display.println(\"---\");\n  else { display.print(cm); display.println(\"cm\"); }\n\n  // A bar that gets longer as things get closer\n  int bar = (cm < 0) ? 0 : map(constrain(cm, 0, 100), 100, 0, 0, 128);\n  display.fillRect(0, 56, bar, 8, SSD1306_WHITE);\n  display.display();\n  delay(100);\n}\n", "projects/level-1-desk/04-rfid-reader": "// =====================================================================\n//  Project 04 - RFID card reader\n//  Goal: read the secret ID number of the white card and blue key-tag.\n//        Write the numbers down - project 05 and the rover \"ignition\n//        key\" use them!\n//\n//  Wiring (RC522 -> board):\n//    3.3V -> 3.3V   (NOT 5V! The RC522 is a 3.3 V module.)\n//    RST  -> D9     GND -> GND\n//    MISO -> D12    MOSI -> D11    SCK -> D13    SDA(SS) -> D10\n//    IRQ  -> (not connected)\n//\n//  Library needed: \"MFRC522\" by GithubCommunity.\n// =====================================================================\n#include <SPI.h>\n#include <MFRC522.h>\n\nconst int SS_PIN = 10;\nconst int RST_PIN = 9;\n\nMFRC522 rfid(SS_PIN, RST_PIN);\n\nvoid setup() {\n  Serial.begin(115200);\n  while (!Serial && millis() < 3000) {}\n  SPI.begin();\n  rfid.PCD_Init();\n  Serial.println(\"Hold a card or key-tag near the reader...\");\n}\n\nvoid loop() {\n  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;\n\n  Serial.print(\"Card ID: \");\n  for (byte i = 0; i < rfid.uid.size; i++) {\n    if (rfid.uid.uidByte[i] < 0x10) Serial.print(\"0\");\n    Serial.print(rfid.uid.uidByte[i], HEX);\n    Serial.print(i < rfid.uid.size - 1 ? \" \" : \"\");\n  }\n  Serial.println();\n\n  rfid.PICC_HaltA();   // stop reading this card until it is removed\n  delay(500);\n}\n", "projects/level-1-desk/05-keypad-safe": "// =====================================================================\n//  Project 05 - Keypad safe\n//  Goal: type a secret PIN to \"unlock\" a servo latch. Wrong PIN = angry\n//        buzzer. Build a cardboard box around it and you have a real safe!\n//\n//  Wiring:\n//    4x4 keypad ribbon (8 wires, left to right with keys facing you):\n//      row1..row4 -> D9 D8 D7 D6     col1..col4 -> D5 D4 D3 D2\n//    Servo (SG90): brown -> GND   red -> 5V   orange -> A0\n//    Active buzzer: + -> A1        - -> GND\n//\n//  Libraries needed: \"Keypad\" by Mark Stanley, \"Servo\".\n//\n//  Keys:  digits = type PIN    # = enter    * = clear / lock again\n// =====================================================================\n#include <Keypad.h>\n#include <Servo.h>\n\nconst char SECRET_PIN[] = \"1234\";     // <-- change me!\n\nconst byte ROWS = 4, COLS = 4;\nchar keys[ROWS][COLS] = {\n  {'1', '2', '3', 'A'},\n  {'4', '5', '6', 'B'},\n  {'7', '8', '9', 'C'},\n  {'*', '0', '#', 'D'}\n};\nbyte rowPins[ROWS] = {9, 8, 7, 6};\nbyte colPins[COLS] = {5, 4, 3, 2};\nKeypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);\n\nconst int SERVO_PIN = A0;\nconst int BUZZER_PIN = A1;\nconst int LOCKED_ANGLE = 0;\nconst int OPEN_ANGLE = 90;\n\nServo latch;\nString typed = \"\";\n\nvoid beep(int times, int ms) {\n  for (int i = 0; i < times; i++) {\n    digitalWrite(BUZZER_PIN, HIGH);\n    delay(ms);\n    digitalWrite(BUZZER_PIN, LOW);\n    delay(ms);\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(BUZZER_PIN, OUTPUT);\n  latch.attach(SERVO_PIN);\n  latch.write(LOCKED_ANGLE);\n  Serial.println(\"Safe is LOCKED. Type the PIN and press #\");\n}\n\nvoid loop() {\n  char key = keypad.getKey();\n  if (!key) return;\n\n  if (key == '*') {\n    typed = \"\";\n    latch.write(LOCKED_ANGLE);\n    Serial.println(\"Locked.\");\n    beep(1, 50);\n  } else if (key == '#') {\n    if (typed == SECRET_PIN) {\n      Serial.println(\"Correct! Opening...\");\n      latch.write(OPEN_ANGLE);\n      beep(2, 80);\n    } else {\n      Serial.println(\"WRONG PIN!\");\n      beep(1, 800);\n    }\n    typed = \"\";\n  } else {\n    typed += key;\n    Serial.print(\"*\");\n    beep(1, 20);\n  }\n}\n", "projects/level-1-desk/06-pir-room-alarm": "// =====================================================================\n//  Project 06 - Room intruder alarm\n//  Goal: the PIR sensor \"feels\" body heat moving. When someone walks in,\n//        sound the alarm and show it on the LED matrix.\n//\n//  Wiring:\n//    HC-SR501 PIR:   VCC -> 5V   OUT -> D2   GND -> GND\n//    Active buzzer:  + -> D8     - -> GND\n//\n//  Tip: the PIR needs ~30-60 seconds to \"warm up\" after power on.\n//  The two orange knobs on it set sensitivity and how long it stays on.\n//\n//  Try this next: only alarm if the RFID card was NOT shown first\n//  (combine with project 04!).\n// =====================================================================\n#include \"Arduino_LED_Matrix.h\"\n\nconst int PIR_PIN = 2;\nconst int BUZZER_PIN = 8;\n\nArduinoLEDMatrix matrix;\n\n// A big \"!\" drawn on the 12 x 8 LED matrix (1 = LED on)\nuint8_t alertFrame[8][12] = {\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,0,0,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0}\n};\nuint8_t emptyFrame[8][12] = {{0}};\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(PIR_PIN, INPUT);\n  pinMode(BUZZER_PIN, OUTPUT);\n  matrix.begin();\n  Serial.println(\"Warming up the PIR sensor (30 s)...\");\n  delay(30000);\n  Serial.println(\"Alarm ARMED.\");\n}\n\nvoid loop() {\n  if (digitalRead(PIR_PIN) == HIGH) {\n    Serial.println(\"INTRUDER!\");\n    for (int i = 0; i < 5; i++) {\n      matrix.renderBitmap(alertFrame, 8, 12);\n      digitalWrite(BUZZER_PIN, HIGH);\n      delay(150);\n      matrix.renderBitmap(emptyFrame, 8, 12);\n      digitalWrite(BUZZER_PIN, LOW);\n      delay(150);\n    }\n  }\n  delay(50);\n}\n", "projects/level-2-rover/11-track-test": "// =====================================================================\n//  Project 11 - Track test\n//  Goal: check both tracks spin the right way.\n//\n//  SAFETY: put the rover on a box/book so the tracks spin in the AIR.\n//\n//  Wiring: see docs/02-wiring.md (L298N #1 -> D4..D9).\n//\n//  What should happen (watch + read the Serial Monitor at 115200):\n//    forward -> backward -> spin left -> spin right -> stop, repeat.\n//  If a track goes the wrong way, un-comment the matching\n//  setReversed(true) line below. No need to swap wires!\n// =====================================================================\n#include <RoverKit.h>\n\nRover rover;\n\nvoid step(const char* name) {\n  Serial.println(name);\n  delay(1500);\n  rover.tracks.stop();\n  delay(500);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  // rover.tracks.left.setReversed(true);\n  // rover.tracks.right.setReversed(true);\n  Serial.println(\"Track test starts in 3 seconds. Rover on a box?\");\n  delay(3000);\n}\n\nvoid loop() {\n  rover.tracks.forward(180);   step(\"FORWARD (both tracks push the rover ahead)\");\n  rover.tracks.backward(180);  step(\"BACKWARD\");\n  rover.tracks.spinLeft(180);  step(\"SPIN LEFT (left back, right forward)\");\n  rover.tracks.spinRight(180); step(\"SPIN RIGHT\");\n  Serial.println(\"--- pause ---\");\n  delay(3000);\n}\n", "projects/level-2-rover/12-arm-test": "// =====================================================================\n//  Project 12 - Arm test (keyboard control)\n//  Goal: move each arm motor a little bit at a time from the computer.\n//\n//  Open Serial Monitor (115200), type a letter, press Enter:\n//     q / a  = base  left / right\n//     w / s  = boom  up / down\n//     e / d  = claw  close / open\n//     x      = STOP everything\n//  You can type several letters at once, e.g.  wwwe\n//\n//  If a motor goes the opposite way to the label, un-comment the\n//  setReversed(true) line for it below.\n//\n//  The arm motors have no position sensor, so we move them in small\n//  \"pulses\" of time. PULSE_MS = how long each pulse is.\n// =====================================================================\n#include <RoverKit.h>\n\nRover rover;\nconst unsigned long PULSE_MS = 250;\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  // rover.arm.base.setReversed(true);\n  // rover.arm.boom.setReversed(true);\n  // rover.arm.grip.setReversed(true);\n  Serial.println(\"Arm test ready: q/a base, w/s boom, e/d claw, x stop\");\n}\n\nvoid loop() {\n  if (!Serial.available()) return;\n  char c = Serial.read();\n  switch (c) {\n    case 'q': rover.arm.base.pulse(+1, PULSE_MS); Serial.println(\"base left\");  break;\n    case 'a': rover.arm.base.pulse(-1, PULSE_MS); Serial.println(\"base right\"); break;\n    case 'w': rover.arm.boom.pulse(+1, PULSE_MS); Serial.println(\"boom up\");    break;\n    case 's': rover.arm.boom.pulse(-1, PULSE_MS); Serial.println(\"boom down\");  break;\n    case 'e': rover.arm.grip.pulse(+1, PULSE_MS); Serial.println(\"claw close\"); break;\n    case 'd': rover.arm.grip.pulse(-1, PULSE_MS); Serial.println(\"claw open\");  break;\n    case 'x': rover.stopEverything();             Serial.println(\"STOP\");       break;\n    default: break;   // ignore Enter / spaces\n  }\n}\n", "projects/level-2-rover/13-bluetooth-drive": "// =====================================================================\n//  Project 13 - Drive with your phone over Bluetooth (HC-05)\n//\n//  Phone app (Android only - iPhones can't talk to HC-05; use project 14):\n//    \"Arduino Bluetooth RC Car\" (Play Store). Pair with HC-05, PIN 1234.\n//\n//  Wiring (HC-05 -> board):\n//    VCC -> 5V    GND -> GND    TXD -> D0 (RX)\n//    RXD -> D1 (TX) THROUGH A VOLTAGE DIVIDER:\n//         D1 ---[1k]---+---[2k]--- GND        (2k = two 1k in series)\n//                      |\n//                    HC-05 RXD\n//    (HC-05 listens at 3.3 V; the board talks at 5 V.)\n//\n//  App buttons -> what the rover does:\n//    arrows            = drive        (diagonals = gentle curves)\n//    0..9 / q slider   = speed\n//    front lights (W)  = boom UP     while on\n//    back lights  (U)  = boom DOWN   while on\n//    horn         (V)  = claw CLOSE  while on\n//    extra        (X)  = claw OPEN   while on\n//  Challenge: there is no button for the base yet - can you add one?\n// =====================================================================\n#include <RoverKit.h>\n\nRover rover;\nint speed = 200;\n\n// Safety: stop if no message arrives for this many ms. 0 = off.\n// Turn it on (e.g. 1000) if your app keeps sending while you hold a button.\nconst unsigned long FAILSAFE_MS = 0;\nunsigned long lastMessage = 0;\n\nvoid handle(char c) {\n  switch (c) {\n    case 'F': rover.tracks.forward(speed);   break;\n    case 'B': rover.tracks.backward(speed);  break;\n    case 'L': rover.tracks.spinLeft(speed);  break;\n    case 'R': rover.tracks.spinRight(speed); break;\n    case 'G': rover.tracks.drive(speed / 3, speed);   break;  // forward-left\n    case 'I': rover.tracks.drive(speed, speed / 3);   break;  // forward-right\n    case 'H': rover.tracks.drive(-speed / 3, -speed); break;  // back-left\n    case 'J': rover.tracks.drive(-speed, -speed / 3); break;  // back-right\n    case 'S': rover.tracks.stop(); break;\n\n    case 'W': rover.arm.boom.run(255);  break;\n    case 'U': rover.arm.boom.run(-255); break;\n    case 'w': case 'u': rover.arm.boom.stop(); break;\n    case 'V': rover.arm.grip.run(255);  break;\n    case 'X': rover.arm.grip.run(-255); break;\n    case 'v': case 'x': rover.arm.grip.stop(); break;\n\n    case 'q': speed = 255; break;\n    case 'D': rover.stopEverything(); break;   // app \"disconnect\" signal\n    default:\n      if (c >= '0' && c <= '9') speed = map(c - '0', 0, 9, 80, 240);\n      break;\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);   // USB, for messages to the computer\n  Serial1.begin(9600);    // HC-05 (pins D0/D1)\n  rover.begin();\n  Serial.println(\"Waiting for Bluetooth commands...\");\n}\n\nvoid loop() {\n  while (Serial1.available()) {\n    char c = Serial1.read();\n    Serial.print(c);       // watch the commands arrive in Serial Monitor\n    handle(c);\n    lastMessage = millis();\n  }\n  if (FAILSAFE_MS > 0 && millis() - lastMessage > FAILSAFE_MS) {\n    rover.stopEverything();\n  }\n}\n", "projects/level-2-rover/14-wifi-drive": "// =====================================================================\n//  Project 14 - Drive over WiFi from ANY phone (Android or iPhone)\n//\n//  The rover makes its own WiFi network. No internet needed!\n//    1. Upload this sketch, switch the rover on.\n//    2. On the phone, join WiFi  \"RoboRover\"   password  \"rover1234\"\n//    3. Open the browser and go to   http://192.168.4.1\n//    4. HOLD a button to move. Let go = stop.\n//\n//  Safety: the phone repeats the button 5 times a second while you hold\n//  it. If the rover hears nothing for 0.6 s (WiFi dropped, phone locked),\n//  it stops by itself.\n//\n//  Try this next: change the colours / add a button in the PAGE below.\n// =====================================================================\n#include <WiFiS3.h>\n#include <RoverKit.h>\n\nconst char AP_NAME[] = \"RoboRover\";\nconst char AP_PASS[] = \"rover1234\";      // at least 8 characters\n\nconst unsigned long FAILSAFE_MS = 600;\n\nRover rover;\nWiFiServer server(80);\nint speed = 200;\nunsigned long lastCommand = 0;\n\n// The web page the phone shows. Plain HTML + a tiny bit of JavaScript.\nconst char PAGE[] = R\"rawliteral(<!doctype html><html><head>\n<meta name=viewport content=\"width=device-width,initial-scale=1,user-scalable=no\">\n<title>Robo Rover<\/title><style>\nbody{font-family:sans-serif;background:#111;color:#eee;text-align:center;margin:0;padding:10px;\n-webkit-user-select:none;user-select:none;touch-action:manipulation}\n.g{display:grid;grid-template-columns:repeat(3,84px);gap:10px;justify-content:center;margin:12px auto}\nbutton{height:72px;font-size:24px;border:0;border-radius:16px;background:#2a7;color:#fff}\n.a button{background:#d80}.s{background:#c33!important}input{width:240px}\n<\/style><\/head><body><h2>Robo Rover<\/h2>\n<div class=g><span><\/span><button data-c=F>&#9650;<\/button><span><\/span>\n<button data-c=L>&#9664;<\/button><button class=s data-c=S>&#9632;<\/button><button data-c=R>&#9654;<\/button>\n<span><\/span><button data-c=B>&#9660;<\/button><span><\/span><\/div>\n<p>Speed <input id=sp type=range min=80 max=255 value=200><\/p>\n<h3>Arm<\/h3><div class=\"g a\">\n<button data-c=Q>&#8630;<\/button><button data-c=U>Up<\/button><button data-c=E>&#8631;<\/button>\n<button data-c=O>Open<\/button><button data-c=D>Down<\/button><button data-c=C>Grab<\/button><\/div>\n<script>\nlet t=null;\nfunction send(c){fetch('/c?x='+c+'&s='+document.getElementById('sp').value).catch(()=>{});}\ndocument.querySelectorAll('button').forEach(b=>{\n const c=b.dataset.c;\n b.addEventListener('pointerdown',e=>{e.preventDefault();clearInterval(t);send(c);t=setInterval(()=>send(c),200);});\n ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(t){clearInterval(t);t=null;send('S');}}));\n});\n<\/script><\/body><\/html>)rawliteral\";\n\nvoid handle(char c) {\n  switch (c) {\n    case 'F': rover.tracks.forward(speed);   break;\n    case 'B': rover.tracks.backward(speed);  break;\n    case 'L': rover.tracks.spinLeft(speed);  break;\n    case 'R': rover.tracks.spinRight(speed); break;\n    case 'U': rover.arm.boom.run(255);  break;\n    case 'D': rover.arm.boom.run(-255); break;\n    case 'Q': rover.arm.base.run(255);  break;\n    case 'E': rover.arm.base.run(-255); break;\n    case 'C': rover.arm.grip.run(255);  break;\n    case 'O': rover.arm.grip.run(-255); break;\n    default:  rover.stopEverything();   break;   // 'S' and anything else\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n\n  if (WiFi.status() == WL_NO_MODULE) {\n    Serial.println(\"WiFi chip not found!\");\n    while (true) {}\n  }\n  if (WiFi.beginAP(AP_NAME, AP_PASS) != WL_AP_LISTENING) {\n    Serial.println(\"Could not start the WiFi network.\");\n    while (true) {}\n  }\n  delay(2000);\n  server.begin();\n  Serial.print(\"Join WiFi '\");\n  Serial.print(AP_NAME);\n  Serial.print(\"' and open http://\");\n  Serial.println(WiFi.localIP());\n}\n\nvoid loop() {\n  WiFiClient client = server.available();\n  if (client) {\n    client.setTimeout(300);\n    String request = client.readStringUntil('\\n');   // e.g. \"GET /c?x=F&s=200 HTTP/1.1\"\n    while (client.available()) client.read();         // ignore the rest\n\n    int at = request.indexOf(\"/c?x=\");\n    if (at >= 0) {\n      int s = request.indexOf(\"&s=\");\n      if (s >= 0) speed = constrain(request.substring(s + 3).toInt(), 80, 255);\n      handle(request.charAt(at + 5));\n      lastCommand = millis();\n      client.print(\"HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nConnection: close\\r\\n\\r\\nok\");\n    } else {\n      client.print(\"HTTP/1.1 200 OK\\r\\nContent-Type: text/html\\r\\nConnection: close\\r\\n\\r\\n\");\n      client.print(PAGE);\n    }\n    client.stop();\n  }\n\n  if (millis() - lastCommand > FAILSAFE_MS) rover.stopEverything();\n}\n", "projects/level-2-rover/15-line-follower": "// =====================================================================\n//  Project 15 - Line follower\n//  Goal: the rover follows a black tape line on a light floor by itself.\n//\n//  Build a track: black electrical tape (2 cm wide) on a light floor or\n//  white chart paper. Start with big gentle curves.\n//\n//  Wiring (each TCRT5000 module):  VCC -> 5V   GND -> GND\n//     left sensor D0 -> A2        right sensor D0 -> A3\n//  Mount both at the front, pointing down, ~1 cm above the floor,\n//  about 3 cm apart so the tape fits BETWEEN them.\n//\n//  STEP 1 - check the sensors: set TEST_SENSORS = true, upload, open the\n//  Serial Monitor and slide paper / tape under each sensor. Turn the\n//  little blue knob on each module until it flips cleanly. If \"LINE\"\n//  shows on white, change IR_ON_LINE in RoverKit.h to LOW.\n//  STEP 2 - set TEST_SENSORS = false and let it drive!\n// =====================================================================\n#include <RoverKit.h>\n\nconst bool TEST_SENSORS = true;   // <-- change to false to drive\nconst int SPEED = 150;            // slow first! raise it when it works\nconst int TURN_BACK = -60;        // inside track speed while turning\n\nRover rover;\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  Serial.println(TEST_SENSORS ? \"Sensor test mode\" : \"Driving in 3 s...\");\n  if (!TEST_SENSORS) delay(3000);\n}\n\nvoid loop() {\n  bool left = rover.leftOnLine();\n  bool right = rover.rightOnLine();\n\n  if (TEST_SENSORS) {\n    Serial.print(\"left: \");\n    Serial.print(left ? \"LINE \" : \"floor\");\n    Serial.print(\"   right: \");\n    Serial.println(right ? \"LINE \" : \"floor\");\n    delay(200);\n    return;\n  }\n\n  if (!left && !right)      rover.tracks.forward(SPEED);             // line is between us\n  else if (left && !right)  rover.tracks.drive(TURN_BACK, SPEED);    // line drifted left\n  else if (!left && right)  rover.tracks.drive(SPEED, TURN_BACK);    // line drifted right\n  else                      rover.tracks.stop();                     // both on black = finish!\n}\n", "projects/level-2-rover/16-obstacle-avoider": "// =====================================================================\n//  Project 16 - Obstacle avoider\n//  Goal: the rover explores the room by itself and never crashes.\n//\n//  Wiring: HC-SR04 on the FRONT of the rover:\n//     VCC -> 5V   GND -> GND   Trig -> D2   Echo -> D3\n//\n//  The \"brain\":\n//     path clear?  -> drive forward\n//     wall ahead?  -> stop, reverse a bit, turn a random way, try again\n//\n//  Try this next:\n//   * Look both ways before turning (spin left, measure, spin right,\n//     measure, then go the clearer way).\n//   * Show the distance on the OLED (project 03 code!).\n// =====================================================================\n#include <RoverKit.h>\n\nconst int SPEED = 170;\nconst long SAFE_CM = 25;      // closer than this = obstacle\n\nRover rover;\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  randomSeed(analogRead(A5));\n  Serial.println(\"Exploring in 3 seconds...\");\n  delay(3000);\n}\n\nvoid loop() {\n  long cm = rover.distanceCm();\n  Serial.print(cm);\n  Serial.println(\" cm\");\n\n  if (cm > SAFE_CM) {\n    rover.tracks.forward(SPEED);\n  } else {\n    rover.tracks.stop();\n    delay(200);\n    rover.tracks.backward(SPEED);\n    delay(400);\n    if (random(2) == 0) rover.tracks.spinLeft(SPEED);\n    else                rover.tracks.spinRight(SPEED);\n    delay(random(300, 700));\n    rover.tracks.stop();\n  }\n  delay(60);\n}\n", "projects/template": "// =====================================================================\n//  Project NN - <Your project name>\n//  Goal: <one sentence: what will it do?>\n//\n//  Parts: <list them>\n//\n//  Wiring:\n//    <part pin> -> <board pin>\n//\n//  Libraries needed: <names, or \"none\">\n//\n//  Try this next:\n//   * <an idea to make it cooler>\n// =====================================================================\n#include <RoverKit.h>   // delete this line for desk projects\n\nRover rover;            // delete this line for desk projects\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  Serial.println(\"Project NN ready!\");\n}\n\nvoid loop() {\n  // Your code here.\n}\n"};
+</script>
+<script>
+// =====================================================================
+//  Robo Rover tutorial - APP (renders the pages from data.js)
+// =====================================================================
+const view = document.getElementById("view");
+const KEY = "roborover-done";
+const STEP_NAMES = ["Get the parts", "Wire it up", "Upload the code", "Test it", "Level up"];
+const ORDER = PROJECTS.map(p => p.id);
+
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch (e) { /* private window: start fresh */ }
+function saveDone() { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (e) { /* not saved, still works */ } }
+
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const ICON = {
+  check: `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  back: `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  next: `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  bulb: `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  warn: `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4M12 17.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  rocket: `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M5 19c1-3 2-4 4-5M14 4c4 0 6 2 6 6l-7 7-6-6 7-7zM9 15l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="9" r="1.6" fill="currentColor"/></svg>`
+};
+const diffDots = n => `<span class="diff" role="img" aria-label="Difficulty ${n} of 4">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+const nextUp = () => ORDER.find(id => !done.has(id)) || ORDER[ORDER.length - 1];
+const proj = id => PROJECTS.find(p => p.id === id);
+
+// ------------------------------------------------------------- HOME
+function renderHome() {
+  const n = nextUp(), np = proj(n), started = done.size > 0;
+  let h = `<section class="hero band"><div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="eyebrow">Robo Rover workshop</p>
+      <h1>Build a robot that drives, grabs and sees.</h1>
+      <p class="lede">${PROJECTS.filter(p => p.level === "desk" || p.level === "rover").length} small projects. Each one teaches you one part. By the end, they all come together in a tracked rover you control from your phone.</p>
+      <a class="btn primary big" href="#p-${n}">${started ? "Continue" : "Start here"}: ${esc(np.title)} ${ICON.next}</a>
+    </div>${HERO_ART}</div></section>
+  <div class="wrap">
+  <section class="how" aria-labelledby="how-h"><h2 id="how-h" class="sr">How it works</h2>
+    <div class="how-item"><b>1</b><p><strong>Open the next project.</strong> The glowing one on the map below.</p></div>
+    <div class="how-item"><b>2</b><p><strong>Follow its five steps:</strong> parts, wiring, code, test, level up.</p></div>
+    <div class="how-item"><b>3</b><p><strong>Tick it off.</strong> Your progress is saved in this browser.</p></div>
+  </section>`;
+  for (const lv of LEVELS) {
+    const ps = PROJECTS.filter(p => p.level === lv.id);
+    h += `<section class="level" aria-labelledby="lv-${lv.id}"><div class="level-head"><h2 id="lv-${lv.id}">${esc(lv.name)}</h2><p>${esc(lv.blurb)}</p></div><ol class="stations">`;
+    for (const p of ps) {
+      const st = done.has(p.id) ? "done" : p.id === n ? "next" : "";
+      h += `<li><a class="station ${st}" href="#p-${p.id}">
+        <span class="st-num">${done.has(p.id) ? ICON.check : esc(p.num)}</span>
+        <span class="st-body"><span class="st-title">${esc(p.title)}</span><span class="st-goal">${esc(p.goal)}</span></span>
+        <span class="st-meta">${st === "next" ? `<span class="chip next-chip">Next up</span>` : st === "done" ? `<span class="chip done-chip">Done</span>` : ""}<span class="time">${ICON.clock}${esc(p.time)}</span>${diffDots(p.diff)}</span></a></li>`;
+    }
+    h += `</ol></section>`;
+  }
+  view.innerHTML = h + `</div>`;
+}
+
+// ------------------------------------------------------------- PARTS
+function partCard(id, open = false) {
+  const p = PARTS[id];
+  const used = PROJECTS.filter(x => (x.parts || []).includes(id));
+  return `<details class="part" id="part-${id}" ${open ? "open" : ""}>
+    <summary>${art(id)}<span class="part-txt"><span class="nick">${esc(p.nick)}</span><span class="pname">${esc(p.name)}</span><span class="what">${esc(p.what)}</span><span class="more">Tell me more</span></span></summary>
+    <div class="part-body">
+      <h4>Why the rover needs it</h4><p>${esc(p.why)}</p>
+      <h4>How it works</h4><p>${esc(p.how)}</p>
+      <p class="callout warn">${ICON.warn}<span><strong>Careful:</strong> ${esc(p.careful)}</span></p>
+      <p class="callout tip">${ICON.rocket}<span><strong>Pro tip for later:</strong> ${esc(p.protip)}</span></p>
+      ${used.length ? `<p class="used">Used in: ${used.map(x => `<a class="chip" href="#p-${x.id}">${esc(x.num)} ${esc(x.title)}</a>`).join(" ")}</p>` : ""}
+    </div></details>`;
+}
+function renderParts(openId) {
+  view.innerHTML = `<div class="wrap page">
+    <h1>Meet the parts</h1>
+    <p class="lede">Every part, explained: what it does, why the rover needs it, and how it works. Tap a part to read more.</p>
+    <div class="parts-grid">${Object.keys(PARTS).map(id => partCard(id, id === openId)).join("")}</div>
+    <h2 class="mt">Words to know</h2>
+    <dl class="glossary">${Object.entries(WORDS).map(([w, d]) => `<div><dt>${esc(w)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl></div>`;
+  if (openId) { const el = document.getElementById("part-" + openId); if (el) el.scrollIntoView({ block: "start" }); }
+}
+
+// ------------------------------------------------------------- SHOP
+function renderShop() {
+  const rows = (list, withWhy) => list.map(r => `<tr><td>${esc(r[0])}</td><td class="num">${esc(r[1])}</td><td class="num">${esc(r[2])}</td>${withWhy ? `<td>${esc(r[3])}</td>` : ""}</tr>`).join("");
+  view.innerHTML = `<div class="wrap page">
+    <h1>Shopping list</h1>
+    <p class="lede">Everything the projects use, plus spares that save a lot of waiting when something breaks. Prices come from robu.in snapshots, so check them on the live site.</p>
+    <h2>The two big kits</h2>
+    <div class="tbl"><table><thead><tr><th>Kit</th><th>From</th><th>Price</th><th>What's inside</th></tr></thead><tbody>${SHOP.kits.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>
+    <h2>From robu.in</h2>
+    <div class="tbl"><table><thead><tr><th>Part</th><th class="num">Qty</th><th class="num">Price</th></tr></thead><tbody>${rows(SHOP.robu)}${rows(SHOP.cells)}</tbody></table></div>
+    <h2>Recommended spares (robu.in)</h2>
+    <p>Beginners break things. That's normal! These spares mean a broken part costs you five minutes, not five days of waiting for a delivery.</p>
+    <div class="tbl"><table><thead><tr><th>Spare</th><th class="num">Qty</th><th class="num">Price</th><th>Why</th></tr></thead><tbody>${rows(SHOP.spares, true)}</tbody></table></div>
+    <p class="callout tip">${ICON.bulb}<span><strong>Tip:</strong> the spares come to about ₹1,300–1,600 in total. If you buy only one, buy the multimeter.</span></p></div>`;
+}
+
+// ------------------------------------------------------------- WIRING DIAGRAM
+const COLOR_NAME = { red: "Red", black: "Black", yellow: "Yellow", green: "Green", blue: "Blue", orange: "Orange", purple: "Purple", white: "White", brown: "Brown" };
+let wireN = 0;
+function wiringGroup(g) {
+  const target = g.target || "UNO R4 WiFi";
+  return `<figure class="wgroup">
+    <figcaption><span class="wg-art">${art(g.part, "art sm")}</span><span><strong>${esc(g.label)}</strong><span class="wg-sub">${esc(PARTS[g.part].name)} → ${esc(target)}</span></span></figcaption>
+    <div class="wrows" role="list">
+      <div class="wrow whead" aria-hidden="true"><span>${esc(g.label.replace(/ \(.*\)/, ""))} pin</span><span></span><span>${esc(target)} pin</span></div>
+      ${g.conns.map(([a, b, c]) => { const id = "w" + (++wireN); return `<label class="wrow" role="listitem" for="${id}">
+        <span class="pin">${esc(a)}</span>
+        <span class="wire-bar w-${c}" title="${COLOR_NAME[c]} wire"><span class="wire-name">${COLOR_NAME[c]}</span></span>
+        <span class="pin">${esc(b)}</span>
+        <input type="checkbox" id="${id}" aria-label="Connected ${esc(a)} to ${esc(b)} with the ${COLOR_NAME[c].toLowerCase()} wire"></label>`; }).join("")}
+    </div><p class="small">Tick each wire as you connect it.</p></figure>`;
+}
+
+// ------------------------------------------------------------- CODE
+function highlight(code) {
+  return code.split("\n").map(line => {
+    let q = false, cut = -1;
+    for (let i = 0; i < line.length - 1; i++) {
+      if (line[i] === '"' && line[i - 1] !== "\\") q = !q;
+      if (!q && line[i] === "/" && line[i + 1] === "/") { cut = i; break; }
+    }
+    const body = cut >= 0 ? line.slice(0, cut) : line, com = cut >= 0 ? line.slice(cut) : "";
+    const b = esc(body).replace(/("(?:[^"\\]|\\.)*")|(#include|#define)|\b(void|int|long|bool|char|const|unsigned|byte|if|else|while|for|return|switch|case|break|default|true|false|String)\b/g,
+      (m, s, d, k) => s ? `<span class="t-s">${s}</span>` : d ? `<span class="t-d">${d}</span>` : `<span class="t-k">${k}</span>`);
+    return b + (com ? `<span class="t-c">${esc(com)}</span>` : "");
+  }).join("\n");
+}
+function copyCode(btn) {
+  const key = btn.dataset.key, text = CODE[key] || "";
+  const ok = () => { btn.textContent = "Copied!"; setTimeout(() => (btn.textContent = "Copy code"), 2000); };
+  const fallback = () => {
+    const pre = document.getElementById("code-" + btn.dataset.i), r = document.createRange();
+    r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    btn.textContent = "Selected: press Ctrl+C (Cmd+C)";
+  };
+  try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
+}
+
+// ------------------------------------------------------------- PROJECT
+let step = 0;
+function stepsFor(p) {
+  if (p.steps) return p.steps.map(s => ({ title: s.title, html: () => s.html }));
+  return [
+    { title: STEP_NAMES[0], html: () => stepParts(p) },
+    { title: STEP_NAMES[1], html: () => stepWire(p) },
+    { title: STEP_NAMES[2], html: () => stepCode(p) },
+    { title: STEP_NAMES[3], html: () => stepTest(p) },
+    { title: STEP_NAMES[4], html: () => stepLevelUp(p) }
+  ];
+}
+function stepParts(p) {
+  if (!p.parts.length) return `<p>No new parts for this one.</p>`;
+  return `<p>Collect these before you start. Tap any part to learn what it does and why we need it.</p>
+    <div class="parts-grid">${p.parts.map(id => partCard(id)).join("")}</div>`;
+}
+function stepWire(p) {
+  let h = `<p class="callout warn">${ICON.warn}<span><strong>Unplug the USB cable and switch the battery OFF</strong> before you connect anything.</span></p>`;
+  if (!p.wiring || !p.wiring.length) return h + `<p class="big-note">${esc(p.noWiring || "No wiring for this one.")}</p>`;
+  if (p.wireNote) h += `<p class="callout tip">${ICON.bulb}<span>${esc(p.wireNote)}</span></p>`;
+  h += p.wiring.map(wiringGroup).join("");
+  return h + `<p class="small">The wire colours are only a suggestion, so you can tell the wires apart. Red for 5V and black for GND are worth keeping, though.</p>`;
+}
+function stepCode(p) {
+  const code = CODE[p.folder] || "";
+  const path = p.folder.replace("projects/", "").split("/").join(" → ");
+  return `<ol class="steps-list">
+      <li>In the Arduino IDE, open <strong>File → Sketchbook → projects → ${esc(path)}</strong>.</li>
+      <li>Plug in the board, then click <strong>Upload</strong> (the round arrow button at the top left).</li>
+      <li>Wait for <em>"Done uploading"</em>. Then open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200 baud</strong>.</li></ol>
+    ${p.change && p.change.length ? `<h3>Make it yours</h3><ul class="change">${p.change.map(([k, v]) => `<li><code>${esc(k)}</code> ${esc(v)}</li>`).join("")}</ul>` : ""}
+    <h3>What the code does</h3><ul>${(p.explain || []).map(e => `<li>${esc(e)}</li>`).join("")}</ul>
+    <div class="code-head"><span>${esc(p.folder.split("/").pop())}.ino</span><button class="btn small" type="button" data-key="${esc(p.folder)}" data-i="${esc(p.id)}" data-copy>Copy code</button></div>
+    <pre class="code" id="code-${esc(p.id)}" tabindex="0"><code>${highlight(code)}</code></pre>`;
+}
+function stepTest(p) {
+  return `<div class="done-when">${ICON.check}<div><span class="eyebrow">You're done when</span><p>${esc(p.doneWhen)}</p></div></div>
+    ${p.expect ? `<h3>The Serial Monitor should show something like</h3><pre class="code out">${esc(p.expect)}</pre>` : ""}
+    ${p.tips && p.tips.length ? `<h3>Not working?</h3><dl class="tips">${p.tips.map(([q, a]) => `<div><dt>${esc(q)}</dt><dd>${esc(a)}</dd></div>`).join("")}</dl>` : ""}
+    <p class="small">Still stuck? Explain the problem out loud to someone, or even to a rubber duck. You'll often spot the bug halfway through.</p>`;
+}
+function stepLevelUp(p) {
+  return `<p>You finished the main job. These challenges are where the real learning happens. Try at least one!</p>
+    <ul class="challenges">${(p.challenge || []).map(c => `<li>${ICON.rocket}<span>${esc(c)}</span></li>`).join("")}</ul>
+    ${p.protip ? `<p class="callout tip">${ICON.bulb}<span><strong>Pro tip:</strong> ${esc(p.protip)}</span></p>` : ""}`;
+}
+function renderProject(id) {
+  const p = proj(id);
+  if (!p) return renderHome();
+  const steps = stepsFor(p), idx = ORDER.indexOf(id), nextId = ORDER[idx + 1];
+  step = Math.min(step, steps.length - 1);
+  const last = step === steps.length - 1, lv = LEVELS.find(l => l.id === p.level);
+  view.innerHTML = `<div class="wrap page">
+    <a class="crumb" href="#home">${ICON.back} All projects</a>
+    <header class="p-head">
+      <p class="eyebrow">${esc(lv.name)} · Project ${esc(p.num)}</p>
+      <h1>${esc(p.title)}</h1>
+      <p class="lede">${esc(p.goal)}</p>
+      <p class="p-meta"><span class="time">${ICON.clock}${esc(p.time)}</span>${diffDots(p.diff)}${done.has(id) ? `<span class="chip done-chip">${ICON.check}Done</span>` : ""}</p>
+    </header>
+    <aside class="big-idea"><span class="eyebrow">Big idea</span><p>${esc(p.bigIdea)}</p>
+      ${p.words && p.words.length ? `<dl class="words">${p.words.map(w => `<div><dt>${esc(w)}</dt><dd>${esc(WORDS[w] || "")}</dd></div>`).join("")}</dl>` : ""}</aside>
+    <nav class="stepper" aria-label="Steps">${steps.map((s, i) => `<button type="button" class="${i === step ? "cur" : i < step ? "past" : ""}" ${i === step ? 'aria-current="step"' : ""} data-step="${i}"><b>${i + 1}</b><span>${esc(s.title)}</span></button>`).join("")}</nav>
+    <section class="step" aria-live="polite"><h2>Step ${step + 1} · ${esc(steps[step].title)}</h2>${steps[step].html()}</section>
+    <div class="pager">
+      ${step > 0 ? `<button type="button" class="btn" data-go="${step - 1}">${ICON.back} Back</button>` : "<span></span>"}
+      ${last ? `<button type="button" class="btn primary" id="finish">${ICON.check} ${done.has(id) ? "Done! Go to the next project" : "I did it! Mark as done"}</button>`
+             : `<button type="button" class="btn primary" data-go="${step + 1}">Next: ${esc(steps[step + 1].title)} ${ICON.next}</button>`}
+    </div></div>`;
+  view.querySelectorAll("[data-step],[data-go]").forEach(b => b.addEventListener("click", () => {
+    step = +(b.dataset.step ?? b.dataset.go); renderProject(id);
+    document.querySelector(".stepper").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }));
+  const fin = document.getElementById("finish");
+  if (fin) fin.addEventListener("click", () => {
+    done.add(id); saveDone(); updatePill();
+    location.hash = nextId ? "p-" + nextId : "home";
+  });
+}
+
+// ------------------------------------------------------------- ROUTER
+function updatePill() {
+  document.getElementById("pill").textContent = `${done.size} of ${PROJECTS.length} done`;
+}
+function route() {
+  const h = location.hash.slice(1) || "home";
+  step = 0;
+  if (h === "parts") renderParts();
+  else if (h.startsWith("part-")) renderParts(h.slice(5));
+  else if (h === "shop") renderShop();
+  else if (h.startsWith("p-")) renderProject(h.slice(2));
+  else renderHome();
+  const section = h.startsWith("part") ? "parts" : h === "shop" ? "shop" : "home";
+  document.querySelectorAll("[data-nav]").forEach(a => a.setAttribute("aria-current", a.dataset.nav === section ? "page" : "false"));
+  updatePill();
+  if (!h.startsWith("part-")) window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+view.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (b) copyCode(b); });
+route();
+// Opening the file with ?step=2 jumps to that step (handy for screenshots).
+try { const s = new URLSearchParams(location.search).get("step"); if (s && location.hash.startsWith("#p-")) { step = +s; renderProject(location.hash.slice(3)); } } catch (e) { /* ignore */ }
+
+</script>

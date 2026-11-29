@@ -16,7 +16,19 @@ box that tells you the goal, the parts and the wiring.
 
 ---
 
-## 🚦 Start here
+## 🖥️ The picture tutorial (start here!)
+
+Double-click **`tutorial/index.html`** to open it in your browser. It has a drawing
+of every part, explains what each one does and why the rover needs it, shows
+wiring you can tick off wire by wire, and remembers which projects you've finished.
+
+After changing `tutorial/src/data.js` or any sketch, rebuild it with:
+
+```
+python3 tutorial/build.py
+```
+
+## 🚦 The same guide as plain text
 
 1. **[Set up your laptop](docs/00-start-here.md)** (about 20 minutes, do this once)
 2. **[Safety rules](docs/01-safety.md)**: read them before you touch a battery
