@@ -230,6 +230,24 @@ tr:last-child td { border-bottom: 0; }
 .code { background: var(--code-bg); color: var(--code-fg); font: 14px/1.55 var(--f-mono); padding: 14px; border-radius: 0 0 12px 12px; overflow: auto; max-height: 460px; margin: 0; white-space: pre; }
 .code.out { border-radius: 12px; max-height: none; }
 .code code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.code.lines { padding: 10px 0; border-radius: 0; }
+.code.lines code { display: inline-block; min-width: 100%; }
+.ln { display: block; padding: 0 14px; min-height: 1.55em; cursor: pointer; }
+.ln:hover { background: #ffffff14; }
+.ln.sel { background: #ff9a7630; box-shadow: inset 4px 0 0 #ff9a76; }
+.explain { background: var(--tip-soft); border-radius: 0 0 12px 12px; padding: 14px 16px; max-height: 340px; overflow: auto; display: grid; gap: 10px; }
+.explain h4 { margin: 0; }
+.ex-empty { display: flex; gap: 8px; align-items: flex-start; color: var(--fg); }
+.ex-empty .ic { color: var(--tip); margin-top: .2em; }
+.ex-list { list-style: none; padding: 0 !important; display: grid; gap: 10px; }
+.ex-list li { display: grid; gap: 2px; max-width: none; }
+.ex-list code { background: var(--code-bg); color: var(--code-fg); padding: 3px 8px; border-radius: 6px; justify-self: start; max-width: 100%; white-space: pre-wrap; font-size: .82rem; }
+.ex-list .lnno { font: 700 .72rem var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; text-decoration: underline dotted var(--accent) 2px; text-underline-offset: 4px; }
+.term:hover, .term[aria-expanded="true"] { color: var(--accent); }
+#pop { position: absolute; z-index: 20; width: min(320px, calc(100vw - 24px)); background: var(--surface); color: var(--fg); border: 2px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px #0003; display: grid; gap: 4px; font-size: .97rem; }
+#pop strong { font-family: var(--f-display); }
+#pop a { font-weight: 700; font-size: .88rem; }
 .t-c { color: #8fa1b3; } .t-s { color: #f2c178; } .t-k { color: #ff9a76; } .t-d { color: #7fd1b9; }
 
 .foot { padding-block: 24px 40px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); margin-top: 24px; }
@@ -450,6 +468,10 @@ const PARTS = {
 // ---------------------------------------------------------------------
 const WORDS = {
   "Sketch": "An Arduino program. Every project is one sketch.",
+  "Baud": "How fast the board and the laptop talk to each other. 115200 is simply the speed our sketches use. Both sides must be set to the same number, or the messages turn into rubbish characters.",
+  "Sketchbook": "The folder where the Arduino IDE keeps your sketches. Ours is the robo-rover folder.",
+  "Port": "The name your laptop gives to the USB socket the board is plugged into.",
+  "Jumper cap": "A tiny plastic clip that joins two pins on a board. Pull it straight off with your fingers.",
   "Upload": "Sending your sketch from the laptop into the board.",
   "Library": "Ready-made code written by someone else, so you don't have to start from zero.",
   "setup()": "The part of a sketch that runs once, when the board turns on.",
@@ -1105,6 +1127,248 @@ const HERO_ART = `<svg viewBox="0 0 320 220" class="hero-art" role="img" aria-la
 
 </script>
 <script>
+// =====================================================================
+//  Robo Rover tutorial - CODE EXPLAINER
+//  Turns each line of a sketch into a plain-English meaning.
+//  explainFile(code) returns one explanation per line.
+//  To teach it a new command, add a line to METHODS or STMT below.
+// =====================================================================
+const FALLBACK = "This line works together with the lines around it. Tap the lines above and below to see the whole picture.";
+
+function splitComment(line) {
+  let q = false;
+  for (let i = 0; i < line.length - 1; i++) {
+    if (line[i] === '"' && line[i - 1] !== "\\") q = !q;
+    if (!q && line[i] === "/" && line[i + 1] === "/") return [line.slice(0, i), line.slice(i)];
+  }
+  return [line, ""];
+}
+// s[open] is "(" : returns [what is inside the brackets, what comes after]
+function parenSplit(s, open) {
+  let d = 0;
+  for (let i = open; i < s.length; i++) {
+    if (s[i] === "(") d++;
+    else if (s[i] === ")" && --d === 0) return [s.slice(open + 1, i), s.slice(i + 1).trim()];
+  }
+  return [s.slice(open + 1), ""];
+}
+const isNum = s => /^-?\d+$/.test(s);
+const show = a => /^".*"$/.test(a) ? `the words ${a}` : /, HEX$/.test(a) ? `the value of ${a.replace(/, HEX$/, "")}, written in HEX` : `the value of ${a}`;
+
+const LIBS = {
+  "Wire.h": "the I2C library, for parts that talk over the SDA and SCL wires",
+  "Adafruit_GFX.h": "a drawing library (text, lines, boxes)",
+  "Adafruit_SSD1306.h": "the library that knows how to talk to our OLED screen",
+  "SPI.h": "the SPI library, the 4-wire language the RFID reader speaks",
+  "MFRC522.h": "the library for the RFID reader",
+  "Keypad.h": "the library that works out which keypad button is pressed",
+  "Servo.h": "the library that moves servo motors to an angle",
+  "RoverKit.h": "our own rover helper. It knows every pin and gives us easy commands like rover.tracks.forward()",
+  "WiFiS3.h": "the WiFi library for the UNO R4 WiFi",
+  "ArduinoGraphics.h": "a library for drawing text",
+  "Arduino_LED_Matrix.h": "the library for the board's built-in LED matrix"
+};
+const OBJ = {
+  Adafruit_SSD1306: "our helper for the OLED screen. 128 and 64 are the screen's width and height in dots",
+  MFRC522: "our helper for the RFID reader, and tells it which two pins the reader uses",
+  Servo: "our helper for the servo motor",
+  Rover: "our rover helper. Every rover command starts with its name",
+  ArduinoLEDMatrix: "our helper for the built-in LED matrix",
+  WiFiServer: "a tiny web server inside the rover. 80 is the usual door number (port) for web pages",
+  WiFiClient: "our line to a phone, if one has just asked for something",
+  Keypad: "our keypad helper, and tells it which keys and pins we use"
+};
+const TYPES = {
+  int: "whole numbers", long: "big whole numbers", "unsigned long": "very big whole numbers", "unsigned int": "whole numbers",
+  bool: "true or false", char: "letters", byte: "small numbers (0 to 255)", uint8_t: "small numbers (0 to 255)", String: "words", float: "numbers with a decimal point"
+};
+const ARM = { base: "base motor (it turns the whole arm)", boom: "boom motor (it lifts the arm)", grip: "claw motor" };
+
+// object.method(...) commands
+const METHODS = {
+  "matrix.begin": () => "Switches on the LED matrix.",
+  "matrix.beginDraw": () => "Starts a new picture for the LED matrix.",
+  "matrix.stroke": () => "Chooses the drawing colour: LEDs on.",
+  "matrix.textScrollSpeed": a => `Sets how fast the words slide: one step every ${a} milliseconds. A smaller number is faster.`,
+  "matrix.textFont": () => "Chooses letters that are 5 dots wide and 7 dots tall.",
+  "matrix.beginText": () => "Starts writing at the left edge of the matrix.",
+  "matrix.println": a => `Gives the matrix ${show(a)} to write.`,
+  "matrix.endText": () => "Finishes the words and makes them slide to the left.",
+  "matrix.endDraw": () => "Shows the finished picture on the LEDs.",
+  "matrix.renderBitmap": a => `Shows the picture stored in ${a.split(",")[0]} on the LEDs (8 rows, 12 columns).`,
+  "display.begin": () => "Says hello to the OLED screen at its address, 0x3C.",
+  "display.clearDisplay": () => "Wipes the drawing board clean. Nothing changes on the glass until display.display().",
+  "display.setTextColor": () => "Chooses white dots for the writing.",
+  "display.setTextSize": a => `Sets the letter size to ${a}. 1 is the smallest.`,
+  "display.setCursor": a => `Moves the writing position to (${a}): dots across, then dots down.`,
+  "display.println": a => `Writes ${show(a)} on the drawing board, then moves to the next line.`,
+  "display.print": a => `Writes ${show(a)} on the drawing board.`,
+  "display.fillRect": () => "Draws a filled box. Its numbers are: across, down, width, height.",
+  "display.display": () => "Sends the finished drawing to the screen. Now you can see it.",
+  "SPI.begin": () => "Starts SPI, the 4-wire language the RFID reader speaks.",
+  "rfid.PCD_Init": () => "Wakes up the RFID reader.",
+  "rfid.PICC_HaltA": () => "Tells the card to stay quiet until it is taken away and shown again.",
+  "latch.attach": a => `Tells the servo helper that the servo's signal wire is on pin ${a}.`,
+  "latch.write": a => `Turns the servo to the angle ${a}.`,
+  "server.begin": () => "Starts the rover's tiny web server, ready for a phone.",
+  "client.setTimeout": a => `Waits at most ${a} milliseconds for the phone to finish talking.`,
+  "client.print": a => a === "PAGE" ? "Sends the whole web page to the phone." : /text\/html/.test(a) ? "Tells the phone: OK, a web page is coming." : "Sends a short OK back, so the phone knows its message arrived.",
+  "client.stop": () => "Hangs up. This chat with the phone is finished.",
+  "client.read": () => "Takes the next letter the phone sent.",
+  "rover.begin": () => "Gets the rover ready: sets up every motor pin and sensor pin.",
+  "rover.stopEverything": () => "Stops both tracks and every arm motor.",
+  "rover.tracks.forward": a => `Drives both tracks forward at speed ${a}. Speed goes from 0 (stopped) to 255 (flat out).`,
+  "rover.tracks.backward": a => `Drives both tracks backwards at speed ${a}.`,
+  "rover.tracks.spinLeft": a => `Spins the rover left on the spot at speed ${a}: left track backwards, right track forwards.`,
+  "rover.tracks.spinRight": a => `Spins the rover right on the spot at speed ${a}: left track forwards, right track backwards.`,
+  "rover.tracks.drive": a => `Sets the two tracks separately (${a}): left speed, then right speed. Different speeds make the rover curve. A minus speed means backwards.`,
+  "rover.tracks.stop": () => "Stops both tracks.",
+  "rover.tracks.left.setReversed": () => "Flips the left track's direction in the code, so you don't have to swap wires.",
+  "rover.tracks.right.setReversed": () => "Flips the right track's direction in the code, so you don't have to swap wires."
+};
+for (const [k, name] of Object.entries(ARM)) {
+  METHODS[`rover.arm.${k}.run`] = a => `Starts the ${name}, ${a.startsWith("-") ? "the other way" : "one way"}, at full power. It keeps going until it is told to stop.`;
+  METHODS[`rover.arm.${k}.stop`] = () => `Stops the ${name}.`;
+  METHODS[`rover.arm.${k}.pulse`] = a => `Runs the ${name} ${a.startsWith("-") ? "the other way" : "one way"} for a short moment (${a.split(",")[1].trim()} milliseconds), then stops it.`;
+  METHODS[`rover.arm.${k}.setReversed`] = () => `Flips the direction of the ${name} in the code, so you don't have to swap wires.`;
+}
+
+// whole statements
+const STMT = [
+  [/^Serial\.begin\((\d+)\);$/, m => `Opens the chat line between the board and the laptop (through the USB cable) at ${m[1]} baud. Baud is the talking speed, so the Serial Monitor must be set to ${m[1]} too.`],
+  [/^Serial1\.begin\((\d+)\);$/, m => `Opens a second chat line, on pins D0 and D1, for the Bluetooth module. It talks at ${m[1]} baud.`],
+  [/^Serial\.println\(\);$/, () => "Starts a new line in the Serial Monitor."],
+  [/^Serial\.println\((.*)\);$/, m => `Sends ${show(m[1])} to the Serial Monitor, then starts a new line.`],
+  [/^Serial\.print\((.*)\);$/, m => `Sends ${show(m[1])} to the Serial Monitor and stays on the same line.`],
+  [/^delay\((.+)\);$/, m => isNum(m[1]) ? `Waits ${m[1]} milliseconds (${m[1] / 1000} seconds). Nothing else happens during the wait.` : `Waits for ${m[1]} milliseconds.`],
+  [/^delayMicroseconds\((.+)\);$/, m => `Waits ${m[1]} millionths of a second. Very short!`],
+  [/^pinMode\((.+), OUTPUT\);$/, m => `Makes pin ${m[1]} an output: the board will send signals out of it.`],
+  [/^pinMode\((.+), INPUT\);$/, m => `Makes pin ${m[1]} an input: the board will listen to it.`],
+  [/^digitalWrite\((.+), HIGH\);$/, m => `Switches pin ${m[1]} ON (5 volts).`],
+  [/^digitalWrite\((.+), LOW\);$/, m => `Switches pin ${m[1]} OFF (0 volts).`],
+  [/^randomSeed\(/, () => "Shuffles the random numbers using electrical noise from an empty pin, so the rover turns differently on every run."],
+  [/^beep\((.+),\s*(.+)\);$/, m => `Runs our own beep() command: ${m[1]} beep${m[1] === "1" ? "" : "s"}, each ${m[2]} milliseconds long.`],
+  [/^step\((.*)\);$/, () => "Runs our own step() command: print the message, wait 1.5 seconds, then stop the tracks."],
+  [/^handle\((.*)\);$/, () => "Runs our own handle() command, which decides what the rover does for that letter."],
+  [/^break;$/, () => "This case is finished: leave the switch."],
+  [/^return;$/, () => "Stops this command here and goes back."],
+  [/^return (.+);$/, m => `Hands back the answer ${m[1]} and finishes this command.`],
+  [/^uint8_t emptyFrame.*;$/, () => "Makes an empty picture called emptyFrame: every LED off."],
+  [/^const \w+ (\w+ = [^,;]+(?:, \w+ = [^,;]+)+);$/, m => `Gives names to numbers that never change: ${m[1]}.`],
+  [/^(const )?(unsigned long|unsigned int|int|long|bool|char|byte|uint8_t|String|float) (\w+)((?:\[[^\]]*\])*)\s*=\s*(.*);$/, m =>
+    m[5].startsWith("{") ? `Makes a list called ${m[3]} that holds ${m[5].slice(1, -1)}.`
+      : m[1] ? `Gives the name ${m[3]} to ${m[5]}. It never changes while the program runs.`
+        : `Makes a box (a variable) called ${m[3]} and puts ${m[5]} in it. This kind of box holds ${TYPES[m[2]]}.`],
+  [/^(unsigned long|int|long|bool|char|String) (\w+);$/, m => `Makes an empty box (a variable) called ${m[2]}, for ${TYPES[m[1]]}.`],
+  [/^([A-Z]\w+) (\w+)(?:\(.*\)| = .*)?;$/, m => `Creates "${m[2]}": ${OBJ[m[1]] || "a helper object"}.`],
+  [/^(\w+) \+= (.*);$/, m => `Adds ${m[2]} onto the end of ${m[1]}.`],
+  [/^(\w+) = (.*);$/, m => `Puts ${m[2]} into the box called ${m[1]}, replacing what was there.`],
+  [/^([\w.]+)\((.*)\);$/, m => METHODS[m[1]] ? METHODS[m[1]](m[2]) : `Runs the command ${m[1]}().`]
+];
+
+// extra hints added when a line uses one of these
+const NOTES = [
+  [/\bmillis\(\)/, "millis() is the number of milliseconds since the board switched on."],
+  [/\bpulseIn\(/, "pulseIn() times how long a pin stays ON, in millionths of a second."],
+  [/\bmap\(/, "map() stretches a number from one range into another range."],
+  [/\bconstrain\(/, "constrain() keeps a number between a lowest and a highest value."],
+  [/\brandom\(/, "random() picks a surprise number."],
+  [/\bdigitalRead\(/, "digitalRead() asks a pin: are you ON (HIGH) or OFF (LOW)?"],
+  [/Serial1?\.available\(\)/, "available() asks: has a new letter arrived?"],
+  [/Serial1?\.read\(\)/, "read() takes the next letter that arrived."],
+  [/keypad\.getKey\(\)/, "getKey() gives the key being pressed right now, or nothing."],
+  [/distanceCm\(\)|readCm\(\)/, "It measures the distance in centimetres with the ultrasonic sensor."],
+  [/OnLine\(\)/, "leftOnLine() and rightOnLine() say whether that sensor is over the black tape."],
+  [/PICC_IsNewCardPresent/, "PICC_IsNewCardPresent() asks: is a card close to the reader?"],
+  [/display\.begin/, "display.begin() says hello to the screen at its address, 0x3C."],
+  [/WiFi\.beginAP/, "WiFi.beginAP() makes the rover create its own WiFi network."],
+  [/WiFi\.status/, "WiFi.status() reports how the WiFi chip is doing."],
+  [/WiFi\.localIP/, "WiFi.localIP() is the rover's address on the network."],
+  [/server\.available/, "server.available() checks whether a phone has just asked for something."],
+  [/client\.available/, "client.available() asks: has the phone sent more letters?"],
+  [/readStringUntil/, "readStringUntil() reads the phone's message up to the end of its first line."],
+  [/indexOf/, "indexOf() finds where some text sits inside a longer text. It gives -1 when the text isn't there."],
+  [/substring|toInt/, "substring() cuts out a piece of text, and toInt() turns text like \"200\" into the number 200."],
+  [/charAt/, "charAt() picks one letter out of a text."],
+  [/ \? .+ : /, "A ? B : C means: if A is true use B, otherwise use C."],
+  [/\|\|/, "|| means OR."],
+  [/&&/, "&& means AND."],
+  [/(^|[^=!<>])!(?!=)/, "! means NOT."],
+  [/==/, "== asks: are these two equal?"],
+  [/!=/, "!= asks: are these two different?"]
+];
+
+function explainStmts(s) {
+  s = s.trim().replace(/^\{\s*/, "").replace(/\s*\}$/, "");
+  return s.split(";").map(x => x.trim()).filter(Boolean).map(x => core(x + ";")).join(" Next: ");
+}
+function core(t) {
+  t = t.trim();
+  let m;
+  if (t === "{") return "Start of a block.";
+  if (t === "};") return "End of the table that started above.";
+  if (t === "}") return "End of the block that started at the matching {.";
+  if (t === "while (true) {}") return "Stops here forever. Something went wrong, so the program must not carry on.";
+  if (/^while \(!Serial\b/.test(t)) return "Waits up to 3 seconds for the laptop's Serial Monitor to connect.";
+  if (/^while \(client\.available\(\)\) client\.read\(\);$/.test(t)) return "Throws away the rest of the phone's message. We only needed its first line.";
+  if ((m = /^(?:\} )?else if \(/.exec(t)) || (m = /^if \(/.exec(t))) {
+    const [cond, rest] = parenSplit(t, m[0].length - 1);
+    const q = `${/else/.test(m[0]) ? "Otherwise, asks" : "Asks"}: is "${cond}" true?`;
+    return /^\{?$/.test(rest) ? `${q} If yes, do the lines inside the { }.` : `${q} If yes: ${explainStmts(rest)}`;
+  }
+  if ((m = /^(?:\} )?else\b\s*(.*)$/.exec(t))) return /^\{?$/.test(m[1]) ? "Otherwise (when the question above was not true), do the lines inside the { }." : `Otherwise: ${explainStmts(m[1])}`;
+  if ((m = /^for \((?:\w+ )?(\w+) = (\w+); \1 < (.+); \1\+\+\) \{$/.exec(t))) return `A counting loop. ${m[1]} starts at ${m[2]} and goes up by 1 each time round. The lines inside the { } repeat while ${m[1]} is less than ${m[3]}.`;
+  if ((m = /^while \(/.exec(t))) {
+    const [cond, rest] = parenSplit(t, m[0].length - 1);
+    return /^\{?$/.test(rest) ? `Keeps repeating the lines inside the { } while "${cond}" is true.` : `Keeps repeating while "${cond}" is true: ${explainStmts(rest)}`;
+  }
+  if ((m = /^switch \((\w+)\) \{$/.exec(t))) return `Looks at ${m[1]} and jumps to the matching "case" line below.`;
+  if ((m = /^((?:case '(?:\\.|.)':\s*)+)(.*)$/.exec(t))) {
+    const ks = m[1].match(/'(?:\\.|.)'/g).join(" or ");
+    return m[2] ? `If the letter is ${ks}: ${explainStmts(m[2])}` : `If the letter is ${ks}, do the lines below.`;
+  }
+  if ((m = /^default:\s*(.*)$/.exec(t))) return m[1] ? `If no case above matched: ${explainStmts(m[1])}` : "If no case above matched, do the lines below.";
+  if ((m = /^(void|long|int|bool) (\w+)\((.*)\)\s*\{$/.exec(t))) {
+    if (m[2] === "setup") return "Start of setup(). Everything between this { and its matching } runs once, when the board switches on.";
+    if (m[2] === "loop") return "Start of loop(). Everything between this { and its matching } runs again and again, forever.";
+    return `Makes our own command called ${m[2]}().${m[3] ? ` It must be given: ${m[3]}.` : ""}${m[1] !== "void" ? " When it finishes, it hands back a number." : ""} The lines down to the matching } say what it does.`;
+  }
+  if ((m = /^(?:const )?\w+ (\w+)(?:\[[^\]]*\])+ = \{$/.exec(t))) return `Starts a table called ${m[1]}. The rows below fill it in.`;
+  for (const [re, fn] of STMT) if ((m = re.exec(t))) return fn(m);
+  return FALLBACK;
+}
+function explainLine(body) {
+  const t = body.trim();
+  let m, out;
+  if (/^\{.*\},?$/.test(t)) return /'/.test(t) ? "One row of the keypad: the letters printed on its four keys." : "One row of the picture: 1 means that LED is on, 0 means off.";
+  if ((m = /^#include\s*[<"](.+?)[>"]/.exec(t))) return `Borrows ready-made code: ${LIBS[m[1]] || "the " + m[1] + " library"}.`;
+  const many = (t.match(/;/g) || []).length > 1 && !/^(for|if|else|\} else|case|default|while)\b/.test(t);
+  out = many ? explainStmts(t) : core(t);
+  const bare = t.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/'(?:\\.|.)'/g, "''");
+  const notes = NOTES.filter(([re]) => re.test(bare) && !(t.startsWith("display.begin") && re.source.includes("display"))).slice(0, 3).map(n => n[1]);
+  return notes.length ? `${out} ${notes.join(" ")}` : out;
+}
+function explainFile(code) {
+  let raw = false;
+  return code.split("\n").map(line => {
+    if (raw) {
+      if (/\)rawliteral";/.test(line)) { raw = false; return "End of the web page."; }
+      return "Part of the web page, written in HTML, CSS and JavaScript. The phone's browser reads these lines. The board only stores them and sends them.";
+    }
+    const [body, com] = splitComment(line);
+    if (!body.trim()) {
+      if (!com) return "An empty line. It only makes the code easier to read.";
+      if (/^\/\/\s*=+/.test(com)) return "A decoration line. It starts with //, so the board ignores it.";
+      if (/^\/\/\s*[\w.]+\(.*\);/.test(com)) return "A line of code that is switched off by the // in front. Delete the // to switch it on.";
+      return "A comment: a note for people. Anything after // is ignored by the board.";
+    }
+    if (/R"rawliteral\(/.test(body)) { raw = true; return "Starts PAGE: the web page the rover sends to your phone. Everything down to )rawliteral\" is that page."; }
+    return explainLine(body);
+  });
+}
+
+</script>
+<script>
 const CODE = {"projects/level-1-desk/01-hello-matrix": "// =====================================================================\n//  Project 01 - Hello, LED Matrix!\n//  Goal: prove your computer can talk to the board.\n//  Parts: just the UNO R4 WiFi board + USB-C cable. No wiring!\n//\n//  Try this next:\n//   * Change the message to your own name.\n//   * Change textScrollSpeed (smaller number = faster).\n// =====================================================================\n#include \"ArduinoGraphics.h\"      // must come BEFORE Arduino_LED_Matrix.h\n#include \"Arduino_LED_Matrix.h\"\n\nArduinoLEDMatrix matrix;\n\nconst char MESSAGE[] = \"   Hello Rover!   \";   // <-- put your name here\n\nvoid setup() {\n  Serial.begin(115200);\n  matrix.begin();\n  Serial.println(\"Board is alive! Look at the LED matrix.\");\n}\n\nvoid loop() {\n  matrix.beginDraw();\n  matrix.stroke(0xFFFFFFFF);\n  matrix.textScrollSpeed(60);\n  matrix.textFont(Font_5x7);\n  matrix.beginText(0, 1, 0xFFFFFF);\n  matrix.println(MESSAGE);\n  matrix.endText(SCROLL_LEFT);\n  matrix.endDraw();\n}\n", "projects/level-1-desk/02-oled-hello": "// =====================================================================\n//  Project 02 - OLED screen\n//  Goal: draw text on the little 0.96\" screen. This becomes the rover's\n//        dashboard later.\n//\n//  Wiring (OLED -> board):\n//    GND -> GND     VCC -> 5V     SCL -> SCL     SDA -> SDA\n//  (SCL / SDA are the two pins next to AREF, top-left of the board.)\n//\n//  Libraries needed: \"Adafruit SSD1306\" and \"Adafruit GFX Library\".\n// =====================================================================\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\nAdafruit_SSD1306 display(128, 64, &Wire, -1);\n\nvoid setup() {\n  Serial.begin(115200);\n  if (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {\n    Serial.println(\"OLED not found! Check the 4 wires (SDA/SCL swapped?).\");\n    while (true) {}\n  }\n}\n\nvoid loop() {\n  display.clearDisplay();\n  display.setTextColor(SSD1306_WHITE);\n\n  display.setTextSize(2);\n  display.setCursor(0, 0);\n  display.println(\"ROVER\");\n\n  display.setTextSize(1);\n  display.setCursor(0, 24);\n  display.println(\"Seconds awake:\");\n  display.setTextSize(2);\n  display.setCursor(0, 40);\n  display.println(millis() / 1000);\n\n  display.display();\n  delay(200);\n}\n", "projects/level-1-desk/03-distance-meter": "// =====================================================================\n//  Project 03 - Distance meter (the rover's \"eyes\")\n//  Goal: measure distance with sound and show it on the OLED.\n//\n//  Wiring:\n//    HC-SR04:  VCC -> 5V   GND -> GND   Trig -> D2   Echo -> D3\n//    OLED:     same as project 02\n//\n//  How it works: the sensor shouts a tiny \"ping\" you cannot hear and\n//  times how long the echo takes to come back. Sound travels about\n//  1 cm every 29 microseconds, and it has to go there AND back.\n//\n//  Try this next: make the buzzer beep faster as things get closer\n//  (buzzer + -> D8, buzzer - -> GND, then use tone(8, 1000, 50)).\n// =====================================================================\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\nconst int TRIG = 2;\nconst int ECHO = 3;\n\nAdafruit_SSD1306 display(128, 64, &Wire, -1);\n\nlong readCm() {\n  digitalWrite(TRIG, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);\n  unsigned long echo = pulseIn(ECHO, HIGH, 25000UL);  // give up after 25 ms\n  if (echo == 0) return -1;                           // nothing in range\n  return echo / 58;\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(TRIG, OUTPUT);\n  pinMode(ECHO, INPUT);\n  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);\n}\n\nvoid loop() {\n  long cm = readCm();\n  Serial.print(\"Distance: \");\n  Serial.print(cm);\n  Serial.println(\" cm\");\n\n  display.clearDisplay();\n  display.setTextColor(SSD1306_WHITE);\n  display.setTextSize(1);\n  display.setCursor(0, 0);\n  display.println(\"Distance\");\n  display.setTextSize(3);\n  display.setCursor(0, 20);\n  if (cm < 0) display.println(\"---\");\n  else { display.print(cm); display.println(\"cm\"); }\n\n  // A bar that gets longer as things get closer\n  int bar = (cm < 0) ? 0 : map(constrain(cm, 0, 100), 100, 0, 0, 128);\n  display.fillRect(0, 56, bar, 8, SSD1306_WHITE);\n  display.display();\n  delay(100);\n}\n", "projects/level-1-desk/04-rfid-reader": "// =====================================================================\n//  Project 04 - RFID card reader\n//  Goal: read the secret ID number of the white card and blue key-tag.\n//        Write the numbers down - project 05 and the rover \"ignition\n//        key\" use them!\n//\n//  Wiring (RC522 -> board):\n//    3.3V -> 3.3V   (NOT 5V! The RC522 is a 3.3 V module.)\n//    RST  -> D9     GND -> GND\n//    MISO -> D12    MOSI -> D11    SCK -> D13    SDA(SS) -> D10\n//    IRQ  -> (not connected)\n//\n//  Library needed: \"MFRC522\" by GithubCommunity.\n// =====================================================================\n#include <SPI.h>\n#include <MFRC522.h>\n\nconst int SS_PIN = 10;\nconst int RST_PIN = 9;\n\nMFRC522 rfid(SS_PIN, RST_PIN);\n\nvoid setup() {\n  Serial.begin(115200);\n  while (!Serial && millis() < 3000) {}\n  SPI.begin();\n  rfid.PCD_Init();\n  Serial.println(\"Hold a card or key-tag near the reader...\");\n}\n\nvoid loop() {\n  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;\n\n  Serial.print(\"Card ID: \");\n  for (byte i = 0; i < rfid.uid.size; i++) {\n    if (rfid.uid.uidByte[i] < 0x10) Serial.print(\"0\");\n    Serial.print(rfid.uid.uidByte[i], HEX);\n    Serial.print(i < rfid.uid.size - 1 ? \" \" : \"\");\n  }\n  Serial.println();\n\n  rfid.PICC_HaltA();   // stop reading this card until it is removed\n  delay(500);\n}\n", "projects/level-1-desk/05-keypad-safe": "// =====================================================================\n//  Project 05 - Keypad safe\n//  Goal: type a secret PIN to \"unlock\" a servo latch. Wrong PIN = angry\n//        buzzer. Build a cardboard box around it and you have a real safe!\n//\n//  Wiring:\n//    4x4 keypad ribbon (8 wires, left to right with keys facing you):\n//      row1..row4 -> D9 D8 D7 D6     col1..col4 -> D5 D4 D3 D2\n//    Servo (SG90): brown -> GND   red -> 5V   orange -> A0\n//    Active buzzer: + -> A1        - -> GND\n//\n//  Libraries needed: \"Keypad\" by Mark Stanley, \"Servo\".\n//\n//  Keys:  digits = type PIN    # = enter    * = clear / lock again\n// =====================================================================\n#include <Keypad.h>\n#include <Servo.h>\n\nconst char SECRET_PIN[] = \"1234\";     // <-- change me!\n\nconst byte ROWS = 4, COLS = 4;\nchar keys[ROWS][COLS] = {\n  {'1', '2', '3', 'A'},\n  {'4', '5', '6', 'B'},\n  {'7', '8', '9', 'C'},\n  {'*', '0', '#', 'D'}\n};\nbyte rowPins[ROWS] = {9, 8, 7, 6};\nbyte colPins[COLS] = {5, 4, 3, 2};\nKeypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);\n\nconst int SERVO_PIN = A0;\nconst int BUZZER_PIN = A1;\nconst int LOCKED_ANGLE = 0;\nconst int OPEN_ANGLE = 90;\n\nServo latch;\nString typed = \"\";\n\nvoid beep(int times, int ms) {\n  for (int i = 0; i < times; i++) {\n    digitalWrite(BUZZER_PIN, HIGH);\n    delay(ms);\n    digitalWrite(BUZZER_PIN, LOW);\n    delay(ms);\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(BUZZER_PIN, OUTPUT);\n  latch.attach(SERVO_PIN);\n  latch.write(LOCKED_ANGLE);\n  Serial.println(\"Safe is LOCKED. Type the PIN and press #\");\n}\n\nvoid loop() {\n  char key = keypad.getKey();\n  if (!key) return;\n\n  if (key == '*') {\n    typed = \"\";\n    latch.write(LOCKED_ANGLE);\n    Serial.println(\"Locked.\");\n    beep(1, 50);\n  } else if (key == '#') {\n    if (typed == SECRET_PIN) {\n      Serial.println(\"Correct! Opening...\");\n      latch.write(OPEN_ANGLE);\n      beep(2, 80);\n    } else {\n      Serial.println(\"WRONG PIN!\");\n      beep(1, 800);\n    }\n    typed = \"\";\n  } else {\n    typed += key;\n    Serial.print(\"*\");\n    beep(1, 20);\n  }\n}\n", "projects/level-1-desk/06-pir-room-alarm": "// =====================================================================\n//  Project 06 - Room intruder alarm\n//  Goal: the PIR sensor \"feels\" body heat moving. When someone walks in,\n//        sound the alarm and show it on the LED matrix.\n//\n//  Wiring:\n//    HC-SR501 PIR:   VCC -> 5V   OUT -> D2   GND -> GND\n//    Active buzzer:  + -> D8     - -> GND\n//\n//  Tip: the PIR needs ~30-60 seconds to \"warm up\" after power on.\n//  The two orange knobs on it set sensitivity and how long it stays on.\n//\n//  Try this next: only alarm if the RFID card was NOT shown first\n//  (combine with project 04!).\n// =====================================================================\n#include \"Arduino_LED_Matrix.h\"\n\nconst int PIR_PIN = 2;\nconst int BUZZER_PIN = 8;\n\nArduinoLEDMatrix matrix;\n\n// A big \"!\" drawn on the 12 x 8 LED matrix (1 = LED on)\nuint8_t alertFrame[8][12] = {\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,0,0,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0},\n  {0,0,0,0,0,1,1,0,0,0,0,0}\n};\nuint8_t emptyFrame[8][12] = {{0}};\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(PIR_PIN, INPUT);\n  pinMode(BUZZER_PIN, OUTPUT);\n  matrix.begin();\n  Serial.println(\"Warming up the PIR sensor (30 s)...\");\n  delay(30000);\n  Serial.println(\"Alarm ARMED.\");\n}\n\nvoid loop() {\n  if (digitalRead(PIR_PIN) == HIGH) {\n    Serial.println(\"INTRUDER!\");\n    for (int i = 0; i < 5; i++) {\n      matrix.renderBitmap(alertFrame, 8, 12);\n      digitalWrite(BUZZER_PIN, HIGH);\n      delay(150);\n      matrix.renderBitmap(emptyFrame, 8, 12);\n      digitalWrite(BUZZER_PIN, LOW);\n      delay(150);\n    }\n  }\n  delay(50);\n}\n", "projects/level-2-rover/11-track-test": "// =====================================================================\n//  Project 11 - Track test\n//  Goal: check both tracks spin the right way.\n//\n//  SAFETY: put the rover on a box/book so the tracks spin in the AIR.\n//\n//  Wiring: see docs/02-wiring.md (L298N #1 -> D4..D9).\n//\n//  What should happen (watch + read the Serial Monitor at 115200):\n//    forward -> backward -> spin left -> spin right -> stop, repeat.\n//  If a track goes the wrong way, un-comment the matching\n//  setReversed(true) line below. No need to swap wires!\n// =====================================================================\n#include <RoverKit.h>\n\nRover rover;\n\nvoid step(const char* name) {\n  Serial.println(name);\n  delay(1500);\n  rover.tracks.stop();\n  delay(500);\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  // rover.tracks.left.setReversed(true);\n  // rover.tracks.right.setReversed(true);\n  Serial.println(\"Track test starts in 3 seconds. Rover on a box?\");\n  delay(3000);\n}\n\nvoid loop() {\n  rover.tracks.forward(180);   step(\"FORWARD (both tracks push the rover ahead)\");\n  rover.tracks.backward(180);  step(\"BACKWARD\");\n  rover.tracks.spinLeft(180);  step(\"SPIN LEFT (left back, right forward)\");\n  rover.tracks.spinRight(180); step(\"SPIN RIGHT\");\n  Serial.println(\"--- pause ---\");\n  delay(3000);\n}\n", "projects/level-2-rover/12-arm-test": "// =====================================================================\n//  Project 12 - Arm test (keyboard control)\n//  Goal: move each arm motor a little bit at a time from the computer.\n//\n//  Open Serial Monitor (115200), type a letter, press Enter:\n//     q / a  = base  left / right\n//     w / s  = boom  up / down\n//     e / d  = claw  close / open\n//     x      = STOP everything\n//  You can type several letters at once, e.g.  wwwe\n//\n//  If a motor goes the opposite way to the label, un-comment the\n//  setReversed(true) line for it below.\n//\n//  The arm motors have no position sensor, so we move them in small\n//  \"pulses\" of time. PULSE_MS = how long each pulse is.\n// =====================================================================\n#include <RoverKit.h>\n\nRover rover;\nconst unsigned long PULSE_MS = 250;\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  // rover.arm.base.setReversed(true);\n  // rover.arm.boom.setReversed(true);\n  // rover.arm.grip.setReversed(true);\n  Serial.println(\"Arm test ready: q/a base, w/s boom, e/d claw, x stop\");\n}\n\nvoid loop() {\n  if (!Serial.available()) return;\n  char c = Serial.read();\n  switch (c) {\n    case 'q': rover.arm.base.pulse(+1, PULSE_MS); Serial.println(\"base left\");  break;\n    case 'a': rover.arm.base.pulse(-1, PULSE_MS); Serial.println(\"base right\"); break;\n    case 'w': rover.arm.boom.pulse(+1, PULSE_MS); Serial.println(\"boom up\");    break;\n    case 's': rover.arm.boom.pulse(-1, PULSE_MS); Serial.println(\"boom down\");  break;\n    case 'e': rover.arm.grip.pulse(+1, PULSE_MS); Serial.println(\"claw close\"); break;\n    case 'd': rover.arm.grip.pulse(-1, PULSE_MS); Serial.println(\"claw open\");  break;\n    case 'x': rover.stopEverything();             Serial.println(\"STOP\");       break;\n    default: break;   // ignore Enter / spaces\n  }\n}\n", "projects/level-2-rover/13-bluetooth-drive": "// =====================================================================\n//  Project 13 - Drive with your phone over Bluetooth (HC-05)\n//\n//  Phone app (Android only - iPhones can't talk to HC-05; use project 14):\n//    \"Arduino Bluetooth RC Car\" (Play Store). Pair with HC-05, PIN 1234.\n//\n//  Wiring (HC-05 -> board):\n//    VCC -> 5V    GND -> GND    TXD -> D0 (RX)\n//    RXD -> D1 (TX) THROUGH A VOLTAGE DIVIDER:\n//         D1 ---[1k]---+---[2k]--- GND        (2k = two 1k in series)\n//                      |\n//                    HC-05 RXD\n//    (HC-05 listens at 3.3 V; the board talks at 5 V.)\n//\n//  App buttons -> what the rover does:\n//    arrows            = drive        (diagonals = gentle curves)\n//    0..9 / q slider   = speed\n//    front lights (W)  = boom UP     while on\n//    back lights  (U)  = boom DOWN   while on\n//    horn         (V)  = claw CLOSE  while on\n//    extra        (X)  = claw OPEN   while on\n//  Challenge: there is no button for the base yet - can you add one?\n// =====================================================================\n#include <RoverKit.h>\n\nRover rover;\nint speed = 200;\n\n// Safety: stop if no message arrives for this many ms. 0 = off.\n// Turn it on (e.g. 1000) if your app keeps sending while you hold a button.\nconst unsigned long FAILSAFE_MS = 0;\nunsigned long lastMessage = 0;\n\nvoid handle(char c) {\n  switch (c) {\n    case 'F': rover.tracks.forward(speed);   break;\n    case 'B': rover.tracks.backward(speed);  break;\n    case 'L': rover.tracks.spinLeft(speed);  break;\n    case 'R': rover.tracks.spinRight(speed); break;\n    case 'G': rover.tracks.drive(speed / 3, speed);   break;  // forward-left\n    case 'I': rover.tracks.drive(speed, speed / 3);   break;  // forward-right\n    case 'H': rover.tracks.drive(-speed / 3, -speed); break;  // back-left\n    case 'J': rover.tracks.drive(-speed, -speed / 3); break;  // back-right\n    case 'S': rover.tracks.stop(); break;\n\n    case 'W': rover.arm.boom.run(255);  break;\n    case 'U': rover.arm.boom.run(-255); break;\n    case 'w': case 'u': rover.arm.boom.stop(); break;\n    case 'V': rover.arm.grip.run(255);  break;\n    case 'X': rover.arm.grip.run(-255); break;\n    case 'v': case 'x': rover.arm.grip.stop(); break;\n\n    case 'q': speed = 255; break;\n    case 'D': rover.stopEverything(); break;   // app \"disconnect\" signal\n    default:\n      if (c >= '0' && c <= '9') speed = map(c - '0', 0, 9, 80, 240);\n      break;\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);   // USB, for messages to the computer\n  Serial1.begin(9600);    // HC-05 (pins D0/D1)\n  rover.begin();\n  Serial.println(\"Waiting for Bluetooth commands...\");\n}\n\nvoid loop() {\n  while (Serial1.available()) {\n    char c = Serial1.read();\n    Serial.print(c);       // watch the commands arrive in Serial Monitor\n    handle(c);\n    lastMessage = millis();\n  }\n  if (FAILSAFE_MS > 0 && millis() - lastMessage > FAILSAFE_MS) {\n    rover.stopEverything();\n  }\n}\n", "projects/level-2-rover/14-wifi-drive": "// =====================================================================\n//  Project 14 - Drive over WiFi from ANY phone (Android or iPhone)\n//\n//  The rover makes its own WiFi network. No internet needed!\n//    1. Upload this sketch, switch the rover on.\n//    2. On the phone, join WiFi  \"RoboRover\"   password  \"rover1234\"\n//    3. Open the browser and go to   http://192.168.4.1\n//    4. HOLD a button to move. Let go = stop.\n//\n//  Safety: the phone repeats the button 5 times a second while you hold\n//  it. If the rover hears nothing for 0.6 s (WiFi dropped, phone locked),\n//  it stops by itself.\n//\n//  Try this next: change the colours / add a button in the PAGE below.\n// =====================================================================\n#include <WiFiS3.h>\n#include <RoverKit.h>\n\nconst char AP_NAME[] = \"RoboRover\";\nconst char AP_PASS[] = \"rover1234\";      // at least 8 characters\n\nconst unsigned long FAILSAFE_MS = 600;\n\nRover rover;\nWiFiServer server(80);\nint speed = 200;\nunsigned long lastCommand = 0;\n\n// The web page the phone shows. Plain HTML + a tiny bit of JavaScript.\nconst char PAGE[] = R\"rawliteral(<!doctype html><html><head>\n<meta name=viewport content=\"width=device-width,initial-scale=1,user-scalable=no\">\n<title>Robo Rover<\/title><style>\nbody{font-family:sans-serif;background:#111;color:#eee;text-align:center;margin:0;padding:10px;\n-webkit-user-select:none;user-select:none;touch-action:manipulation}\n.g{display:grid;grid-template-columns:repeat(3,84px);gap:10px;justify-content:center;margin:12px auto}\nbutton{height:72px;font-size:24px;border:0;border-radius:16px;background:#2a7;color:#fff}\n.a button{background:#d80}.s{background:#c33!important}input{width:240px}\n<\/style><\/head><body><h2>Robo Rover<\/h2>\n<div class=g><span><\/span><button data-c=F>&#9650;<\/button><span><\/span>\n<button data-c=L>&#9664;<\/button><button class=s data-c=S>&#9632;<\/button><button data-c=R>&#9654;<\/button>\n<span><\/span><button data-c=B>&#9660;<\/button><span><\/span><\/div>\n<p>Speed <input id=sp type=range min=80 max=255 value=200><\/p>\n<h3>Arm<\/h3><div class=\"g a\">\n<button data-c=Q>&#8630;<\/button><button data-c=U>Up<\/button><button data-c=E>&#8631;<\/button>\n<button data-c=O>Open<\/button><button data-c=D>Down<\/button><button data-c=C>Grab<\/button><\/div>\n<script>\nlet t=null;\nfunction send(c){fetch('/c?x='+c+'&s='+document.getElementById('sp').value).catch(()=>{});}\ndocument.querySelectorAll('button').forEach(b=>{\n const c=b.dataset.c;\n b.addEventListener('pointerdown',e=>{e.preventDefault();clearInterval(t);send(c);t=setInterval(()=>send(c),200);});\n ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(t){clearInterval(t);t=null;send('S');}}));\n});\n<\/script><\/body><\/html>)rawliteral\";\n\nvoid handle(char c) {\n  switch (c) {\n    case 'F': rover.tracks.forward(speed);   break;\n    case 'B': rover.tracks.backward(speed);  break;\n    case 'L': rover.tracks.spinLeft(speed);  break;\n    case 'R': rover.tracks.spinRight(speed); break;\n    case 'U': rover.arm.boom.run(255);  break;\n    case 'D': rover.arm.boom.run(-255); break;\n    case 'Q': rover.arm.base.run(255);  break;\n    case 'E': rover.arm.base.run(-255); break;\n    case 'C': rover.arm.grip.run(255);  break;\n    case 'O': rover.arm.grip.run(-255); break;\n    default:  rover.stopEverything();   break;   // 'S' and anything else\n  }\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n\n  if (WiFi.status() == WL_NO_MODULE) {\n    Serial.println(\"WiFi chip not found!\");\n    while (true) {}\n  }\n  if (WiFi.beginAP(AP_NAME, AP_PASS) != WL_AP_LISTENING) {\n    Serial.println(\"Could not start the WiFi network.\");\n    while (true) {}\n  }\n  delay(2000);\n  server.begin();\n  Serial.print(\"Join WiFi '\");\n  Serial.print(AP_NAME);\n  Serial.print(\"' and open http://\");\n  Serial.println(WiFi.localIP());\n}\n\nvoid loop() {\n  WiFiClient client = server.available();\n  if (client) {\n    client.setTimeout(300);\n    String request = client.readStringUntil('\\n');   // e.g. \"GET /c?x=F&s=200 HTTP/1.1\"\n    while (client.available()) client.read();         // ignore the rest\n\n    int at = request.indexOf(\"/c?x=\");\n    if (at >= 0) {\n      int s = request.indexOf(\"&s=\");\n      if (s >= 0) speed = constrain(request.substring(s + 3).toInt(), 80, 255);\n      handle(request.charAt(at + 5));\n      lastCommand = millis();\n      client.print(\"HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nConnection: close\\r\\n\\r\\nok\");\n    } else {\n      client.print(\"HTTP/1.1 200 OK\\r\\nContent-Type: text/html\\r\\nConnection: close\\r\\n\\r\\n\");\n      client.print(PAGE);\n    }\n    client.stop();\n  }\n\n  if (millis() - lastCommand > FAILSAFE_MS) rover.stopEverything();\n}\n", "projects/level-2-rover/15-line-follower": "// =====================================================================\n//  Project 15 - Line follower\n//  Goal: the rover follows a black tape line on a light floor by itself.\n//\n//  Build a track: black electrical tape (2 cm wide) on a light floor or\n//  white chart paper. Start with big gentle curves.\n//\n//  Wiring (each TCRT5000 module):  VCC -> 5V   GND -> GND\n//     left sensor D0 -> A2        right sensor D0 -> A3\n//  Mount both at the front, pointing down, ~1 cm above the floor,\n//  about 3 cm apart so the tape fits BETWEEN them.\n//\n//  STEP 1 - check the sensors: set TEST_SENSORS = true, upload, open the\n//  Serial Monitor and slide paper / tape under each sensor. Turn the\n//  little blue knob on each module until it flips cleanly. If \"LINE\"\n//  shows on white, change IR_ON_LINE in RoverKit.h to LOW.\n//  STEP 2 - set TEST_SENSORS = false and let it drive!\n// =====================================================================\n#include <RoverKit.h>\n\nconst bool TEST_SENSORS = true;   // <-- change to false to drive\nconst int SPEED = 150;            // slow first! raise it when it works\nconst int TURN_BACK = -60;        // inside track speed while turning\n\nRover rover;\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  Serial.println(TEST_SENSORS ? \"Sensor test mode\" : \"Driving in 3 s...\");\n  if (!TEST_SENSORS) delay(3000);\n}\n\nvoid loop() {\n  bool left = rover.leftOnLine();\n  bool right = rover.rightOnLine();\n\n  if (TEST_SENSORS) {\n    Serial.print(\"left: \");\n    Serial.print(left ? \"LINE \" : \"floor\");\n    Serial.print(\"   right: \");\n    Serial.println(right ? \"LINE \" : \"floor\");\n    delay(200);\n    return;\n  }\n\n  if (!left && !right)      rover.tracks.forward(SPEED);             // line is between us\n  else if (left && !right)  rover.tracks.drive(TURN_BACK, SPEED);    // line drifted left\n  else if (!left && right)  rover.tracks.drive(SPEED, TURN_BACK);    // line drifted right\n  else                      rover.tracks.stop();                     // both on black = finish!\n}\n", "projects/level-2-rover/16-obstacle-avoider": "// =====================================================================\n//  Project 16 - Obstacle avoider\n//  Goal: the rover explores the room by itself and never crashes.\n//\n//  Wiring: HC-SR04 on the FRONT of the rover:\n//     VCC -> 5V   GND -> GND   Trig -> D2   Echo -> D3\n//\n//  The \"brain\":\n//     path clear?  -> drive forward\n//     wall ahead?  -> stop, reverse a bit, turn a random way, try again\n//\n//  Try this next:\n//   * Look both ways before turning (spin left, measure, spin right,\n//     measure, then go the clearer way).\n//   * Show the distance on the OLED (project 03 code!).\n// =====================================================================\n#include <RoverKit.h>\n\nconst int SPEED = 170;\nconst long SAFE_CM = 25;      // closer than this = obstacle\n\nRover rover;\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  randomSeed(analogRead(A5));\n  Serial.println(\"Exploring in 3 seconds...\");\n  delay(3000);\n}\n\nvoid loop() {\n  long cm = rover.distanceCm();\n  Serial.print(cm);\n  Serial.println(\" cm\");\n\n  if (cm > SAFE_CM) {\n    rover.tracks.forward(SPEED);\n  } else {\n    rover.tracks.stop();\n    delay(200);\n    rover.tracks.backward(SPEED);\n    delay(400);\n    if (random(2) == 0) rover.tracks.spinLeft(SPEED);\n    else                rover.tracks.spinRight(SPEED);\n    delay(random(300, 700));\n    rover.tracks.stop();\n  }\n  delay(60);\n}\n", "projects/template": "// =====================================================================\n//  Project NN - <Your project name>\n//  Goal: <one sentence: what will it do?>\n//\n//  Parts: <list them>\n//\n//  Wiring:\n//    <part pin> -> <board pin>\n//\n//  Libraries needed: <names, or \"none\">\n//\n//  Try this next:\n//   * <an idea to make it cooler>\n// =====================================================================\n#include <RoverKit.h>   // delete this line for desk projects\n\nRover rover;            // delete this line for desk projects\n\nvoid setup() {\n  Serial.begin(115200);\n  rover.begin();\n  Serial.println(\"Project NN ready!\");\n}\n\nvoid loop() {\n  // Your code here.\n}\n"};
 </script>
 <script>
@@ -1234,7 +1498,7 @@ function highlight(code) {
     const b = esc(body).replace(/("(?:[^"\\]|\\.)*")|(#include|#define)|\b(void|int|long|bool|char|const|unsigned|byte|if|else|while|for|return|switch|case|break|default|true|false|String)\b/g,
       (m, s, d, k) => s ? `<span class="t-s">${s}</span>` : d ? `<span class="t-d">${d}</span>` : `<span class="t-k">${k}</span>`);
     return b + (com ? `<span class="t-c">${esc(com)}</span>` : "");
-  }).join("\n");
+  });
 }
 function copyCode(btn) {
   const key = btn.dataset.key, text = CODE[key] || "";
@@ -1272,16 +1536,18 @@ function stepWire(p) {
   return h + `<p class="small">The wire colours are only a suggestion, so you can tell the wires apart. Red for 5V and black for GND are worth keeping, though.</p>`;
 }
 function stepCode(p) {
-  const code = CODE[p.folder] || "";
+  const code = (CODE[p.folder] || "").replace(/\n+$/, "");
   const path = p.folder.replace("projects/", "").split("/").join(" → ");
   return `<ol class="steps-list">
       <li>In the Arduino IDE, open <strong>File → Sketchbook → projects → ${esc(path)}</strong>.</li>
       <li>Plug in the board, then click <strong>Upload</strong> (the round arrow button at the top left).</li>
-      <li>Wait for <em>"Done uploading"</em>. Then open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200 baud</strong>.</li></ol>
+      <li>Wait for <em>"Done uploading"</em>. Then open <strong>Tools → Serial Monitor</strong>. In its bottom-right corner, choose <strong>115200 baud</strong> from the list.</li></ol>
+    <p class="small">Words with a dotted underline explain themselves. Tap one to try.</p>
     ${p.change && p.change.length ? `<h3>Make it yours</h3><ul class="change">${p.change.map(([k, v]) => `<li><code>${esc(k)}</code> ${esc(v)}</li>`).join("")}</ul>` : ""}
     <h3>What the code does</h3><ul>${(p.explain || []).map(e => `<li>${esc(e)}</li>`).join("")}</ul>
     <div class="code-head"><span>${esc(p.folder.split("/").pop())}.ino</span><button class="btn small" type="button" data-key="${esc(p.folder)}" data-i="${esc(p.id)}" data-copy>Copy code</button></div>
-    <pre class="code" id="code-${esc(p.id)}" tabindex="0"><code>${highlight(code)}</code></pre>`;
+    <pre class="code lines" id="code-${esc(p.id)}" data-key="${esc(p.folder)}" tabindex="0" aria-label="The code. Tap a line, or use the up and down arrow keys, to see what each line means."><code>${highlight(code).map((l, i) => `<span class="ln" data-n="${i}">${l || " "}</span>`).join("")}</code></pre>
+    <div class="explain" id="ex-${esc(p.id)}" aria-live="polite"><p class="ex-empty">${ICON.bulb}<span><strong>What does a line mean?</strong> Tap any line of the code. To explain a whole block, drag across several lines.</span></p></div>`;
 }
 function stepTest(p) {
   return `<div class="done-when">${ICON.check}<div><span class="eyebrow">You're done when</span><p>${esc(p.doneWhen)}</p></div></div>
@@ -1321,6 +1587,7 @@ function renderProject(id) {
     step = +(b.dataset.step ?? b.dataset.go); renderProject(id);
     document.querySelector(".stepper").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }));
+  closePop(); linkTerms(view.querySelector(".step"));
   const fin = document.getElementById("finish");
   if (fin) fin.addEventListener("click", () => {
     done.add(id); saveDone(); updatePill();
@@ -1347,6 +1614,83 @@ function route() {
 }
 addEventListener("hashchange", route);
 view.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (b) copyCode(b); });
+
+// ------------------------------------------------------------- LINE-BY-LINE CODE EXPLAINER
+const EXPL = {};
+function showLines(pre, idx) {
+  const key = pre.dataset.key, src = (CODE[key] || "").split("\n");
+  const ex = EXPL[key] || (EXPL[key] = explainFile(CODE[key] || ""));
+  pre.querySelectorAll(".ln.sel").forEach(l => l.classList.remove("sel"));
+  idx.forEach(i => pre.querySelector(`.ln[data-n="${i}"]`)?.classList.add("sel"));
+  const shown = idx.length > 1 ? idx.filter(i => src[i].trim()) : idx;
+  const panel = pre.nextElementSibling;
+  panel.innerHTML = `<h4>${shown.length > 1 ? `What these ${shown.length} lines mean` : "What this line means"}</h4>
+    <ol class="ex-list">${shown.map(i => `<li><span class="lnno">Line ${i + 1}</span>${src[i].trim() ? `<code>${esc(src[i].trim())}</code>` : ""}<span>${esc(ex[i])}</span></li>`).join("")}</ol>`;
+  panel.scrollTop = 0;
+}
+function selectedLines(pre) {
+  const sel = getSelection();
+  if (!sel || sel.isCollapsed || !sel.anchorNode || !pre.contains(sel.anchorNode)) return [];
+  return [...pre.querySelectorAll(".ln")].filter(l => sel.containsNode(l, true)).map(l => +l.dataset.n);
+}
+view.addEventListener("click", e => {
+  const pre = e.target.closest("pre.lines"); if (!pre) return;
+  const many = selectedLines(pre), ln = e.target.closest(".ln");
+  if (many.length > 1) showLines(pre, many); else if (ln) showLines(pre, [+ln.dataset.n]);
+});
+let selTimer;
+document.addEventListener("selectionchange", () => {      // touch screens: long-press and drag
+  clearTimeout(selTimer);
+  selTimer = setTimeout(() => { const pre = document.querySelector("pre.lines"); if (pre) { const many = selectedLines(pre); if (many.length > 1) showLines(pre, many); } }, 350);
+});
+view.addEventListener("keydown", e => {
+  const pre = e.target.closest?.("pre.lines"); if (!pre || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  e.preventDefault();
+  const cur = pre.querySelector(".ln.sel"), last = pre.querySelectorAll(".ln").length - 1;
+  const n = Math.max(0, Math.min(last, (cur ? +cur.dataset.n : -1) + (e.key === "ArrowDown" ? 1 : cur ? -1 : 1)));
+  showLines(pre, [n]);
+  pre.querySelector(`.ln[data-n="${n}"]`).scrollIntoView({ block: "nearest" });
+});
+
+// ------------------------------------------------------------- TAP-A-WORD EXPLANATIONS
+const TERM_RULES = [
+  [/\b115200 baud\b|\bbaud\b/i, "Baud"], [/\bSerial Monitor\b/, "Serial Monitor"], [/\bSketchbook\b/, "Sketchbook"],
+  [/\bUpload\b/, "Upload"], [/\blibrar(?:y|ies)\b/i, "Library"], [/\bsketch\b/i, "Sketch"], [/\bport\b/i, "Port"],
+  [/\bGND\b/, "5V / GND"], [/\bI2C\b/, "I2C"], [/\bPWM\b/, "PWM"], [/\bHEX\b/, "HEX"], [/\bSPI\b/, "SPI"],
+  [/\bvoltage divider\b/i, "Voltage divider"], [/\bjumper caps?\b/i, "Jumper cap"], [/\bIP address\b/i, "IP address"],
+  [/\bH-bridge\b/i, "H-bridge"], [/\bfailsafe\b/i, null]
+].filter(r => r[1]);
+function linkTerms(root) {
+  if (!root) return;
+  const SKIP = "pre,code,button,a,summary,label,h1,h2,h3,h4,dt,.explain";
+  for (const [re, key] of TERM_RULES) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+      if (n.parentElement.closest(SKIP)) continue;
+      const m = re.exec(n.nodeValue); if (!m) continue;
+      const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      const b = document.createElement("button"); b.type = "button"; b.className = "term"; b.dataset.term = key; b.setAttribute("aria-expanded", "false");
+      r.surroundContents(b); break;
+    }
+  }
+}
+const pop = document.createElement("div"); pop.id = "pop"; pop.hidden = true; pop.setAttribute("role", "status"); document.body.appendChild(pop);
+let popFor = null;
+function closePop() { if (popFor) popFor.setAttribute("aria-expanded", "false"); popFor = null; pop.hidden = true; }
+function openPop(t) {
+  closePop(); popFor = t; t.setAttribute("aria-expanded", "true");
+  pop.innerHTML = `<strong>${esc(t.dataset.term)}</strong><span>${esc(WORDS[t.dataset.term] || "")}</span><a href="#parts">See all the words</a>`;
+  pop.hidden = false;
+  const r = t.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.top = (scrollY + r.bottom + 8) + "px";
+  pop.style.left = Math.max(12, Math.min(scrollX + r.left, scrollX + document.documentElement.clientWidth - w - 12)) + "px";
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest(".term");
+  if (t) { if (popFor === t) closePop(); else openPop(t); }
+  else if (!e.target.closest("#pop") || e.target.closest("#pop a")) closePop();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && popFor) { const t = popFor; closePop(); t.focus(); } });
 route();
 // Opening the file with ?step=2 jumps to that step (handy for screenshots).
 try { const s = new URLSearchParams(location.search).get("step"); if (s && location.hash.startsWith("#p-")) { step = +s; renderProject(location.hash.slice(3)); } } catch (e) { /* ignore */ }

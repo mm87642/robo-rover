@@ -124,7 +124,7 @@ function highlight(code) {
     const b = esc(body).replace(/("(?:[^"\\]|\\.)*")|(#include|#define)|\b(void|int|long|bool|char|const|unsigned|byte|if|else|while|for|return|switch|case|break|default|true|false|String)\b/g,
       (m, s, d, k) => s ? `<span class="t-s">${s}</span>` : d ? `<span class="t-d">${d}</span>` : `<span class="t-k">${k}</span>`);
     return b + (com ? `<span class="t-c">${esc(com)}</span>` : "");
-  }).join("\n");
+  });
 }
 function copyCode(btn) {
   const key = btn.dataset.key, text = CODE[key] || "";
@@ -162,16 +162,18 @@ function stepWire(p) {
   return h + `<p class="small">The wire colours are only a suggestion, so you can tell the wires apart. Red for 5V and black for GND are worth keeping, though.</p>`;
 }
 function stepCode(p) {
-  const code = CODE[p.folder] || "";
+  const code = (CODE[p.folder] || "").replace(/\n+$/, "");
   const path = p.folder.replace("projects/", "").split("/").join(" → ");
   return `<ol class="steps-list">
       <li>In the Arduino IDE, open <strong>File → Sketchbook → projects → ${esc(path)}</strong>.</li>
       <li>Plug in the board, then click <strong>Upload</strong> (the round arrow button at the top left).</li>
-      <li>Wait for <em>"Done uploading"</em>. Then open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200 baud</strong>.</li></ol>
+      <li>Wait for <em>"Done uploading"</em>. Then open <strong>Tools → Serial Monitor</strong>. In its bottom-right corner, choose <strong>115200 baud</strong> from the list.</li></ol>
+    <p class="small">Words with a dotted underline explain themselves. Tap one to try.</p>
     ${p.change && p.change.length ? `<h3>Make it yours</h3><ul class="change">${p.change.map(([k, v]) => `<li><code>${esc(k)}</code> ${esc(v)}</li>`).join("")}</ul>` : ""}
     <h3>What the code does</h3><ul>${(p.explain || []).map(e => `<li>${esc(e)}</li>`).join("")}</ul>
     <div class="code-head"><span>${esc(p.folder.split("/").pop())}.ino</span><button class="btn small" type="button" data-key="${esc(p.folder)}" data-i="${esc(p.id)}" data-copy>Copy code</button></div>
-    <pre class="code" id="code-${esc(p.id)}" tabindex="0"><code>${highlight(code)}</code></pre>`;
+    <pre class="code lines" id="code-${esc(p.id)}" data-key="${esc(p.folder)}" tabindex="0" aria-label="The code. Tap a line, or use the up and down arrow keys, to see what each line means."><code>${highlight(code).map((l, i) => `<span class="ln" data-n="${i}">${l || " "}</span>`).join("")}</code></pre>
+    <div class="explain" id="ex-${esc(p.id)}" aria-live="polite"><p class="ex-empty">${ICON.bulb}<span><strong>What does a line mean?</strong> Tap any line of the code. To explain a whole block, drag across several lines.</span></p></div>`;
 }
 function stepTest(p) {
   return `<div class="done-when">${ICON.check}<div><span class="eyebrow">You're done when</span><p>${esc(p.doneWhen)}</p></div></div>
@@ -211,6 +213,7 @@ function renderProject(id) {
     step = +(b.dataset.step ?? b.dataset.go); renderProject(id);
     document.querySelector(".stepper").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }));
+  closePop(); linkTerms(view.querySelector(".step"));
   const fin = document.getElementById("finish");
   if (fin) fin.addEventListener("click", () => {
     done.add(id); saveDone(); updatePill();
@@ -237,6 +240,83 @@ function route() {
 }
 addEventListener("hashchange", route);
 view.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (b) copyCode(b); });
+
+// ------------------------------------------------------------- LINE-BY-LINE CODE EXPLAINER
+const EXPL = {};
+function showLines(pre, idx) {
+  const key = pre.dataset.key, src = (CODE[key] || "").split("\n");
+  const ex = EXPL[key] || (EXPL[key] = explainFile(CODE[key] || ""));
+  pre.querySelectorAll(".ln.sel").forEach(l => l.classList.remove("sel"));
+  idx.forEach(i => pre.querySelector(`.ln[data-n="${i}"]`)?.classList.add("sel"));
+  const shown = idx.length > 1 ? idx.filter(i => src[i].trim()) : idx;
+  const panel = pre.nextElementSibling;
+  panel.innerHTML = `<h4>${shown.length > 1 ? `What these ${shown.length} lines mean` : "What this line means"}</h4>
+    <ol class="ex-list">${shown.map(i => `<li><span class="lnno">Line ${i + 1}</span>${src[i].trim() ? `<code>${esc(src[i].trim())}</code>` : ""}<span>${esc(ex[i])}</span></li>`).join("")}</ol>`;
+  panel.scrollTop = 0;
+}
+function selectedLines(pre) {
+  const sel = getSelection();
+  if (!sel || sel.isCollapsed || !sel.anchorNode || !pre.contains(sel.anchorNode)) return [];
+  return [...pre.querySelectorAll(".ln")].filter(l => sel.containsNode(l, true)).map(l => +l.dataset.n);
+}
+view.addEventListener("click", e => {
+  const pre = e.target.closest("pre.lines"); if (!pre) return;
+  const many = selectedLines(pre), ln = e.target.closest(".ln");
+  if (many.length > 1) showLines(pre, many); else if (ln) showLines(pre, [+ln.dataset.n]);
+});
+let selTimer;
+document.addEventListener("selectionchange", () => {      // touch screens: long-press and drag
+  clearTimeout(selTimer);
+  selTimer = setTimeout(() => { const pre = document.querySelector("pre.lines"); if (pre) { const many = selectedLines(pre); if (many.length > 1) showLines(pre, many); } }, 350);
+});
+view.addEventListener("keydown", e => {
+  const pre = e.target.closest?.("pre.lines"); if (!pre || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  e.preventDefault();
+  const cur = pre.querySelector(".ln.sel"), last = pre.querySelectorAll(".ln").length - 1;
+  const n = Math.max(0, Math.min(last, (cur ? +cur.dataset.n : -1) + (e.key === "ArrowDown" ? 1 : cur ? -1 : 1)));
+  showLines(pre, [n]);
+  pre.querySelector(`.ln[data-n="${n}"]`).scrollIntoView({ block: "nearest" });
+});
+
+// ------------------------------------------------------------- TAP-A-WORD EXPLANATIONS
+const TERM_RULES = [
+  [/\b115200 baud\b|\bbaud\b/i, "Baud"], [/\bSerial Monitor\b/, "Serial Monitor"], [/\bSketchbook\b/, "Sketchbook"],
+  [/\bUpload\b/, "Upload"], [/\blibrar(?:y|ies)\b/i, "Library"], [/\bsketch\b/i, "Sketch"], [/\bport\b/i, "Port"],
+  [/\bGND\b/, "5V / GND"], [/\bI2C\b/, "I2C"], [/\bPWM\b/, "PWM"], [/\bHEX\b/, "HEX"], [/\bSPI\b/, "SPI"],
+  [/\bvoltage divider\b/i, "Voltage divider"], [/\bjumper caps?\b/i, "Jumper cap"], [/\bIP address\b/i, "IP address"],
+  [/\bH-bridge\b/i, "H-bridge"], [/\bfailsafe\b/i, null]
+].filter(r => r[1]);
+function linkTerms(root) {
+  if (!root) return;
+  const SKIP = "pre,code,button,a,summary,label,h1,h2,h3,h4,dt,.explain";
+  for (const [re, key] of TERM_RULES) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+      if (n.parentElement.closest(SKIP)) continue;
+      const m = re.exec(n.nodeValue); if (!m) continue;
+      const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      const b = document.createElement("button"); b.type = "button"; b.className = "term"; b.dataset.term = key; b.setAttribute("aria-expanded", "false");
+      r.surroundContents(b); break;
+    }
+  }
+}
+const pop = document.createElement("div"); pop.id = "pop"; pop.hidden = true; pop.setAttribute("role", "status"); document.body.appendChild(pop);
+let popFor = null;
+function closePop() { if (popFor) popFor.setAttribute("aria-expanded", "false"); popFor = null; pop.hidden = true; }
+function openPop(t) {
+  closePop(); popFor = t; t.setAttribute("aria-expanded", "true");
+  pop.innerHTML = `<strong>${esc(t.dataset.term)}</strong><span>${esc(WORDS[t.dataset.term] || "")}</span><a href="#parts">See all the words</a>`;
+  pop.hidden = false;
+  const r = t.getBoundingClientRect(), w = pop.offsetWidth;
+  pop.style.top = (scrollY + r.bottom + 8) + "px";
+  pop.style.left = Math.max(12, Math.min(scrollX + r.left, scrollX + document.documentElement.clientWidth - w - 12)) + "px";
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest(".term");
+  if (t) { if (popFor === t) closePop(); else openPop(t); }
+  else if (!e.target.closest("#pop") || e.target.closest("#pop a")) closePop();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && popFor) { const t = popFor; closePop(); t.focus(); } });
 route();
 // Opening the file with ?step=2 jumps to that step (handy for screenshots).
 try { const s = new URLSearchParams(location.search).get("step"); if (s && location.hash.startsWith("#p-")) { step = +s; renderProject(location.hash.slice(3)); } } catch (e) { /* ignore */ }

@@ -191,6 +191,10 @@ const PARTS = {
 // ---------------------------------------------------------------------
 const WORDS = {
   "Sketch": "An Arduino program. Every project is one sketch.",
+  "Baud": "How fast the board and the laptop talk to each other. 115200 is simply the speed our sketches use. Both sides must be set to the same number, or the messages turn into rubbish characters.",
+  "Sketchbook": "The folder where the Arduino IDE keeps your sketches. Ours is the robo-rover folder.",
+  "Port": "The name your laptop gives to the USB socket the board is plugged into.",
+  "Jumper cap": "A tiny plastic clip that joins two pins on a board. Pull it straight off with your fingers.",
   "Upload": "Sending your sketch from the laptop into the board.",
   "Library": "Ready-made code written by someone else, so you don't have to start from zero.",
   "setup()": "The part of a sketch that runs once, when the board turns on.",

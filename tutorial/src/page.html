@@ -222,6 +222,24 @@ tr:last-child td { border-bottom: 0; }
 .code { background: var(--code-bg); color: var(--code-fg); font: 14px/1.55 var(--f-mono); padding: 14px; border-radius: 0 0 12px 12px; overflow: auto; max-height: 460px; margin: 0; white-space: pre; }
 .code.out { border-radius: 12px; max-height: none; }
 .code code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.code.lines { padding: 10px 0; border-radius: 0; }
+.code.lines code { display: inline-block; min-width: 100%; }
+.ln { display: block; padding: 0 14px; min-height: 1.55em; cursor: pointer; }
+.ln:hover { background: #ffffff14; }
+.ln.sel { background: #ff9a7630; box-shadow: inset 4px 0 0 #ff9a76; }
+.explain { background: var(--tip-soft); border-radius: 0 0 12px 12px; padding: 14px 16px; max-height: 340px; overflow: auto; display: grid; gap: 10px; }
+.explain h4 { margin: 0; }
+.ex-empty { display: flex; gap: 8px; align-items: flex-start; color: var(--fg); }
+.ex-empty .ic { color: var(--tip); margin-top: .2em; }
+.ex-list { list-style: none; padding: 0 !important; display: grid; gap: 10px; }
+.ex-list li { display: grid; gap: 2px; max-width: none; }
+.ex-list code { background: var(--code-bg); color: var(--code-fg); padding: 3px 8px; border-radius: 6px; justify-self: start; max-width: 100%; white-space: pre-wrap; font-size: .82rem; }
+.ex-list .lnno { font: 700 .72rem var(--f-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; text-decoration: underline dotted var(--accent) 2px; text-underline-offset: 4px; }
+.term:hover, .term[aria-expanded="true"] { color: var(--accent); }
+#pop { position: absolute; z-index: 20; width: min(320px, calc(100vw - 24px)); background: var(--surface); color: var(--fg); border: 2px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 24px #0003; display: grid; gap: 4px; font-size: .97rem; }
+#pop strong { font-family: var(--f-display); }
+#pop a { font-weight: 700; font-size: .88rem; }
 .t-c { color: #8fa1b3; } .t-s { color: #f2c178; } .t-k { color: #ff9a76; } .t-d { color: #7fd1b9; }
 
 .foot { padding-block: 24px 40px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); margin-top: 24px; }
@@ -253,6 +271,9 @@ tr:last-child td { border-bottom: 0; }
 </script>
 <script>
 /*ART*/
+</script>
+<script>
+/*EXPLAIN*/
 </script>
 <script>
 const CODE = /*CODE*/;
